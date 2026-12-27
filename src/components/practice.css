@@ -1,0 +1,178 @@
+.practice-page { padding-top: 36px; padding-bottom: 110px }
+.practice-page header { margin: 0 }
+.practice { --edge: #ffffff21; --tint: #ffffff0e; font-size: 14px }
+.practice :is(button, a, strong) svg { flex: none }
+.practice button:disabled { opacity: .43; cursor: default }
+.practice button:not(:disabled):hover:not(.primary, .play, .gate-title) { background-color: #ffffff1d }
+.back-link, .practice-tier, .pill, .run-heading, .run-heading strong, .video-tools, .practice-title, .summit,
+.transport, .transport button, .bounds, .bounds > div, .video-message :is(a,button), .gate-title,
+.edit-time, .drill strong, .coach, .chart, .complete, .youtube-link {
+  display: flex; align-items: center; gap: 8px
+}
+.back-link { min-height: 38px; font-weight: 650; border-radius: 9px; margin-top: 8px }
+.practice-title { gap: 16px; flex-wrap: wrap; margin: 4px 0 20px }
+.practice-title h1 { font-size: clamp(29px, 2.7vw, 46px) }
+.practice-tier { font-size: 12px; background: #132343af; padding: 6px 11px; border-radius: 30px; font-weight: 650 }
+.summit {
+  flex-wrap: wrap; background: linear-gradient(105deg,#ffe29c,#ffb85d);
+  color: #332034; padding: 15px 20px; border-radius: 16px; margin-bottom: 14px
+}
+.video-tools { justify-content: space-between; margin-bottom: 18px; gap: 14px }
+.strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #ffffff45 transparent; padding: 3px; min-width: 0 }
+.strip button:focus-visible { outline-offset: 0 }
+.pill {
+  background: #132343ba; padding: 9px 15px; font-size: 13px; line-height: 1.35;
+  font-weight: 650; border: 1px solid var(--edge); border-radius: 40px;
+  flex: none; min-height: 42px; white-space: nowrap
+}
+.pill span { max-width: min(25vw,240px); text-overflow: ellipsis; overflow: hidden }
+.pill[aria-pressed=true] { color: var(--accent); border-color: #ffc373ab; background: #162544ed }
+.pill.add { color: #13213f; background-color: #fff3dc; border-color: #fffc }
+.practice .pill.add:hover:not(:disabled) { background: var(--accent) }
+.runs { padding: 12px 16px; margin-bottom: 20px; border-radius: 17px }
+.run-heading { justify-content: space-between; gap: 12px; margin-bottom: 5px; font-size: 13px }
+.run-heading button { color: var(--accent); font-weight: 650; min-height: 36px; border-radius: 7px }
+.runs .pill { background-color: var(--tint); border-radius: 12px; gap: 9px }
+.runs .pill b { color: var(--accent); font-weight: 600; font-size: 12px }
+.runs .pill small { font-size: 11px; color: var(--soft) }
+.workspace { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(350px,1fr); gap: clamp(18px,2vw,32px); align-items: start }
+.deck { position: sticky; top: 20px; min-width: 0; box-shadow: 0 16px 35px #0b133340; border-radius: 20px }
+.screen {
+  aspect-ratio: 16/9; position: relative; isolation: isolate; overflow: hidden; border-radius: 20px 20px 0 0;
+  background: linear-gradient(145deg, #19284b, #0d1731); border: 1px solid var(--edge); border-bottom: none
+}
+.player-mount, .player-mount iframe, .video-message { width: 100%; height: 100%; position: absolute; inset: 0; border: 0 }
+.video-message { display: flex; flex-direction: column; padding: 18px; gap: 14px; align-items: center; justify-content: center; text-align: center }
+.video-message :is(button,a) { color: var(--accent); font-weight: 650; min-height: 42px }
+.controls.glass { border-top: none; border-radius: 0 0 20px 20px; padding: 4px 17px 15px; background: #132342f5 }
+.timeline { position: relative; height: 29px; display: flex; align-items: center }
+.timeline input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+.timeline:focus-within .track { outline: 2px solid white; outline-offset: 5px }
+.track { position: relative; height: 5px; width: 100%; border-radius: 6px; background: #ffffff26 }
+.track > * { position: absolute; height: 100%; border-radius: inherit }
+.elapsed { background: #cfddf4b5 }
+.segment { height: 9px; top: -2px; background: #db9f55; box-shadow: 0 0 0 1px #ffc373 }
+.segment.looping { background: #ffca76; box-shadow: 0 0 12px #ffbb58 }
+.track span { top: 50%; width: 12px; height: 12px; border-radius: 50%; background: white; transform: translate(-50%,-50%); box-shadow: 0 1px 4px #0005 }
+.transport { gap: 8px; font-variant-numeric: tabular-nums }
+.transport button, .bounds button, .chart, .complete.undo {
+  border-radius: 11px; background: var(--tint); min-height: 44px; min-width: 44px;
+  padding: 0 11px; font-weight: 700; justify-content: center; white-space: nowrap
+}
+.transport .play { background: var(--accent); color: #15203c; border-radius: 50%; width: 44px }
+.transport button[aria-pressed=true] { color: var(--accent); background: #ffc37326 }
+.timer { font-size: 13px; font-weight: 650; margin-right: auto; white-space: nowrap }
+.timer span { color: var(--soft); font-weight: 500 }
+.bounds { gap: 12px; border-top: 1px solid var(--edge); margin-top: 14px; padding-top: 12px }
+.bounds > div { flex: 1; justify-content: space-between; gap: 3px }
+.bounds button { font-size: 13px; padding: 0 7px }
+.bounds span { text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; font-size: 13px }
+.bounds small { color: var(--soft); display: block; font-size: 11px; font-weight: 500 }
+.quick-note { margin-top: 14px; padding: 10px 0 0; border-top: 1px solid var(--edge) }
+.youtube-link { background: #132343ba; padding: 10px 15px; border-radius: 20px; margin-top: 16px; width: fit-content; font-weight: 650; font-size: 13px }
+.trail { min-width: 0; padding: clamp(16px,1.6vw,26px); background: linear-gradient(150deg,#243859f5,#101e39ed) }
+.trail h2 { font-size: clamp(18px,1.5vw,23px) }
+.trail .progress { height: 5px; margin: 16px 0 24px }
+.trail li { padding-left: 32px; position: relative }
+.trail li:not(:last-child) { padding-bottom: 12px }
+.trail li:not(:last-child)::before { content: ''; position: absolute; left: 6px; top: 34px; bottom: -12px; border-left: 2px dotted #abcaff55 }
+.flag { position: absolute; top: 12px; left: -1px; color: #c8daf6 }
+.flag svg { transform-origin: left center; animation: flutter 4s ease-in-out infinite }
+.passed .flag svg { color: var(--accent); fill: var(--accent); filter: drop-shadow(0 0 6px #ffa6218a) }
+@keyframes flutter { 50% { transform: skewY(-7deg) scaleX(.83) } }
+.gate { background: var(--tint); border: 1px solid var(--edge); border-radius: 15px; overflow-wrap: anywhere }
+.gate.current { border-color: #ffcd8375; background: #ffffff12 }
+.gate-title { width: 100%; text-align: left; justify-content: space-between; padding: 13px 15px; border-radius: inherit }
+.gate-title strong { display: block; font-size: 15px; letter-spacing: -.01em; margin-top: 4px }
+.gate-title small { color: var(--soft); font-size: 11px; font-variant-numeric: tabular-nums }
+.current .gate-title small, .edit-time, .drill strong, .chart { color: var(--accent) }
+.current .gate-title svg:not(.accent) { transform: rotate(180deg) }
+.gate-body { display: grid; gap: 13px; padding: 0 15px 10px; min-width: 0 }
+.gate-body p { font-size: 14px; line-height: 1.65; color: #edf4ff; white-space: pre-wrap }
+.edit-time { padding: 4px 0; margin-top: -7px; font-size: 12px; min-height: 32px; justify-self: start }
+.moves { background: #ffbe6021; color: #ffdb9d; border-radius: 14px; padding: 6px 10px; width: fit-content; font-weight: 700 }
+.drill { display: grid; gap: 7px; padding: 12px; background: #0d1d345e; color: #d9e8ff; font-size: 13px; line-height: 1.5; border-radius: 11px }
+.coach, .complete { min-height: 44px; justify-content: center; border-radius: 11px; font-weight: 650; font-size: 14px; padding-inline: 6px }
+.coach { margin-top: -6px; color: #e1efff }
+.empty-run { display: grid; gap: 10px; color: var(--soft); text-align: center; justify-items: center }
+.empty-run svg { color: var(--accent) }
+.empty-run h3 { font-size: 17px; font-weight: bold; color: white; overflow-wrap: anywhere }
+.chart { width: 100%; margin-top: 16px; font-size: 13px }
+.practice-drawer.glass { margin: auto 0 auto auto; max-height: 100dvh; height: 100dvh; border-radius: 22px 0 0 22px }
+.practice-drawer > div { padding: 26px; min-height: 100% }
+.practice-drawer button[aria-label=Close] { display: grid; place-items: center; width: 44px; height: 44px }
+.practice-drawer form, .gate-form, .coach-shell { display: grid; gap: 17px; padding: 20px 0; min-width: 0; overflow-wrap: anywhere }
+.gate-form { padding: 0 0 10px; font-size: 13px }
+.gate-form input:not([type=radio]) { font-size: 14px; padding: 9px 7px; min-width: 0 }
+.gate-form .primary { min-height: 42px; font-size: 13px; padding-inline: 10px }
+.practice textarea { width: 100%; margin-top: 10px; background: #080f2555; border: var(--line); border-radius: 12px; padding: 12px; font-size: 16px; font-weight: 500; resize: vertical }
+@media (min-width: 1024px) {
+  .practice-page { max-width: 1470px; padding-inline: clamp(22px,3vw,60px) }
+  .practice-page header { float: right }
+  .practice-page .practice-title { clear: both }
+  .deck { max-height: calc(100dvh - 40px); overflow: auto; scrollbar-width: thin }
+}
+@media (max-width: 1023px) {
+  .practice-page { padding-top: 18px }
+  .workspace { display: block }
+  .deck { display: contents }
+  .screen { position: sticky; z-index: 2; top: var(--top, 0px); box-shadow: 0 0 0 2px #15203c }
+  .trail { margin-top: 16px }
+  .trail li { scroll-margin-top: calc(52vw + var(--top, 0px)) }
+  .workspace :is(input,textarea) { scroll-margin-top: calc(52vw + var(--top, 0px)) }
+  .back-link { margin: 0 0 5px }
+}
+@media (max-width: 540px), (min-width: 1024px) and (max-width: 1240px) {
+  .note-label { display: none }
+  .controls.glass { padding: 3px 10px 10px }
+  .transport { gap: 5px }
+  .transport button { padding: 0 7px; gap: 4px; font-size: 13px }
+  .timer { font-size: 12px }
+  .timer span { display: block; font-size: 11px }
+  .bounds { gap: 9px; margin-top: 9px; padding-top: 9px }
+  .bounds button { padding: 0 3px; font-size: 12px }
+  .bounds span { font-size: 11px; letter-spacing: -.02em }
+}
+@media (max-width: 540px) {
+  .practice-page { padding-top: 12px; padding-inline: 4vw }
+  .practice-title { gap: 8px; margin-bottom: 12px }
+  .practice-title h1 { font-size: 26px }
+  .practice-tier { font-size: 11px }
+  .video-tools { margin-bottom: 10px; gap: 4px }
+  .pill { padding: 9px 12px; font-size: 12px }
+  .runs { padding: 8px 10px; margin-bottom: 14px }
+  .run-heading { font-size: 12px }
+  .run-heading button { min-height: 40px }
+  .runs .pill { min-height: 44px }
+  .practice-drawer.glass { width: 100%; height: auto; max-height: 91dvh; margin: auto 0 0; border-radius: 22px 22px 0 0 }
+  .practice-drawer > div { padding: 18px 20px calc(18px + env(safe-area-inset-bottom)) }
+  .gate-body { padding-inline: 12px }
+  .gate-title { padding-inline: 12px }
+  .gate-form input:not([type=radio]) { font-size: 16px }
+  .trail li { padding-left: 26px }
+}
+@media (max-height: 540px) and (max-width: 1023px) {
+  .screen { position: relative; top: auto }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flag svg { animation: none }
+}
+
+
+@media (max-width: 389px) {
+  .screen { margin-inline: -4vw; border: none; border-radius: 0 }
+}
+
+
+/* Keep the full transport within reach on portrait phones. Leave room for
+   the note form and for the keyboard on shorter displays. */
+@media (max-width: 540px) and (min-height: 720px) and (orientation: portrait) {
+  .deck:not(:has(.quick-note)) {
+    display: block; top: var(--top); z-index: 2;
+  }
+  .deck:not(:has(.quick-note)) .screen { position: relative; top: 0 }
+  .workspace:not(.topic-workspace) .trail-column :is(button, input, textarea) {
+    scroll-margin-top: calc(var(--top) + 56.25vw + 164px);
+    scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+}

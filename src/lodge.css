@@ -1,0 +1,144 @@
+.spark-button, .toast {
+  position: fixed; z-index: 5; bottom: calc(25px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; justify-content: center;
+}
+.spark-button {
+  right: max(22px,env(safe-area-inset-right)); background: linear-gradient(140deg,#ffdc94,#ffad51);
+  color: #18213a; width: 56px; height: 56px; border-radius: 50%;
+  border: 1px solid #ffdf9c; box-shadow: 0 6px 24px #0f163950, 0 0 0 5px #ffe3b523;
+}
+.spark-button:hover { transform: translateY(-3px); background: #ffd797 }
+.toast {
+  left: calc(50% + var(--rail) / 2); transform: translateX(-50%); padding: 13px 20px; gap: 10px;
+  background: #142344; box-shadow: 0 6px 24px #11193955; border: var(--line); font-size: 14px;
+  border-radius: 30px; pointer-events: none; white-space: nowrap;
+}
+.toast svg, .note-heading h2 svg, .spark-type, .promote, .stamp-link { color: var(--accent) }
+.note-dialog form, .lift-modal[open], .lift-settings { display: grid; gap: 18px }
+.note-heading, .note-heading h2, .note-heading span, .note-buttons, .note-actions, .promote, .stamp-link,
+.reminder, .lift-actions, .lift-actions button, .archive-actions, .idea-top, .ideas h2, .idea-card button, .idea-card a,
+.idea-card summary, .choice-bar, .choice-bar button, .note-search { display: flex; align-items: center; gap: 9px }
+.note-heading, .archive-actions, .idea-top { justify-content: space-between }
+.icon-btn, .calendar-icon {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; flex: none; color: var(--soft);
+}
+.icon-btn:hover, .calendar-icon:hover { background: #ffffff17; color: white }
+.note-dialog textarea, .note-dialog select, .lodge-tools select, .note-search {
+  background: #0b153660; width: 100%; border: var(--line); padding: 12px;
+  border-radius: 12px; font-size: 16px; font-weight: 500; min-width: 0;
+}
+.note-dialog select { margin-top: 9px; max-width: 100% }
+.note-dialog label, .note-dialog form, .note-search input { min-width: 0 }
+.note-dialog textarea { resize: vertical; min-height: 108px }
+.note-dialog textarea:focus, .note-search:focus-within, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.note-buttons button { flex: auto }
+.note-dialog blockquote { background: #0002; padding: 14px; border-radius: 12px; max-height: 30vh; overflow: auto; overflow-wrap: anywhere }
+.delete-note.primary { background: #ffaca1 }
+.lodge-tools { margin: 25px 0 21px; display: grid; grid-template-columns: 2fr 1fr; padding: 18px; gap: 15px }
+.note-search { color: var(--soft); padding-inline: 16px }
+.note-search input { width: 100%; color: white; outline: none }
+.note-search input::placeholder, .note-dialog textarea::placeholder { color: #b5c6de }
+.lodge-tools option, .note-dialog option { color: white; background: #192945 }
+.choice-bar { flex-wrap: wrap; gap: 8px; grid-column: 1/-1 }
+.choice-bar button {
+  font-size: 13px; font-weight: 650; border-radius: 30px; background: #ffffff10; color: #f0f5ff;
+  min-height: 40px; padding: 7px 15px; border: 1px solid #ffffff22; justify-content: center;
+}
+.choice-bar button:hover { background: #ffffff24 }
+.choice-bar button[aria-pressed=true] { color: #ffda9c; background: #ffbd6821; border-color: #ffc373b0 }
+.notes-grid, .idea-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px,1.6vw,22px) }
+.lodge-note, .idea-card {
+  display: flex; flex-direction: column; padding: clamp(17px,1.65vw,25px); overflow-wrap: anywhere;
+  background: linear-gradient(140deg,#263a5be8,#11203dea); gap: 15px;
+}
+.lodge-note .note-heading { font-size: 13px; font-weight: 700; flex-wrap: wrap }
+.lodge-note time, .lodge-note small { color: var(--soft); font-size: 12px; font-weight: 500 }
+.lodge-note p { font-size: 16px; line-height: 1.6; white-space: pre-wrap; flex: 1 }
+.stamp-type { color: #acddff }
+.stamp-link { background: #152541b0; padding: 9px 12px; min-height: 40px; font-size: 13px; font-weight: 650; border-radius: 11px; text-align: left; width: fit-content }
+.stamp-link svg, .idea-card svg { flex: none }
+.note-actions { border-top: 1px solid #fff2; padding-top: 8px; margin: 0 -6px -9px 0; gap: 1px }
+.promote, .archive-actions button { font-weight: 700; font-size: 13px; min-height: 42px; color: var(--accent) }
+.stamp-link:hover, .promote:hover, .archive-actions button:hover { color: #ffdfaa }
+.slope-tile, .tile-main { display: flex; flex-direction: column; min-width: 0 }
+.tile-main { position: relative; flex: 1 }
+.tile-main .slope-card { flex: 1; width: 100% }
+.calendar-icon { position: absolute; right: calc(clamp(17px, 1.55vw, 26px) + 40px); bottom: 15px }
+.archive-actions { padding: 2px 16px; font-size: 13px; margin-top: 9px; border-radius: 14px }
+.lift-list { display: grid; gap: 12px; margin-bottom: 22px }
+.lift {
+  display: flex; gap: 17px; align-items: center; padding: 13px 18px 13px 13px;
+  background: linear-gradient(111deg,#293759ea,#1b2d4ee8); border-color: #ffd38875; overflow-wrap: anywhere;
+}
+.lift-art { border-radius: 13px; width: 88px; height: 74px; flex: none }
+.lift h2 { font-size: clamp(18px,1.4vw,22px); margin-bottom: 4px }
+.lift-copy p { font-size: 13px; line-height: 1.6; color: var(--soft) }
+.lift-actions { margin-left: auto; flex-wrap: wrap; gap: 5px; justify-content: end }
+.lift-actions button { font-size: 13px; min-height: 43px; font-weight: 650; padding: 7px 10px; border-radius: 11px; white-space: nowrap; gap: 6px }
+.lift-actions button:not(.primary):hover { background: #ffffff13 }
+.lift-actions button:last-child { color: var(--soft) }
+.lift-modal[open] { padding: clamp(20px,3vw,32px); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere }
+.next-gate { background: #fff1; padding: 13px; border-radius: 14px; font-weight: 700 }
+.next-gate small { display: block; color: var(--soft); font-weight: 500 }
+.lift-settings p { font-size: 14px; line-height: 1.65 }
+.lift-settings button { justify-self: start }
+.discover .choice-bar { background: #15243cc7; border-radius: 20px; padding: 11px; border: var(--line); backdrop-filter: blur(15px) }
+.refresh-hint { margin: 12px 0 22px; color: #f1f6ff; font-size: 14px; text-shadow: 0 1px 5px #0b143a }
+.ideas { margin-top: 32px }
+.ideas h2 { gap: 10px; margin-bottom: 14px; font-size: 22px; font-weight: 750; text-shadow: 0 1px 8px #071432ce }
+.ideas h2 svg { filter: drop-shadow(0 1px 4px #18203c) }
+.idea-card { gap: 11px }
+.idea-card h3 { font-size: 19px; letter-spacing: -.02em; font-weight: 720 }
+.idea-card .muted { font-size: 14px; line-height: 1.6; flex: 1 }
+.skill-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; color: #1d2846 }
+.mood-0 { background: linear-gradient(130deg,#ffdc9b,#ffab88) }
+.mood-1 { background: linear-gradient(130deg,#ade7db,#7fbedb) }
+.mood-2 { background: linear-gradient(130deg,#eccefd,#96abf6) }
+.skill-tier { font-size: 12px; font-weight: 650; padding: 4px 10px; background: #f4f4ef; color: #212a43; border-radius: 30px }
+.idea-card summary { font-size: 13px; color: #daebff; cursor: pointer; list-style: none; min-height: 38px }
+.idea-card details[open] summary svg { transform: rotate(180deg) }
+.idea-card a { padding: 8px 0; font-size: 13px; color: #ffdeac }
+.idea-card a:hover { text-decoration: underline }
+.idea-card button { min-height: 44px; justify-content: center; color: #ffd190; font-weight: 700; font-size: 14px; background: #ffba6014; border: 1px solid #ffcc8247; border-radius: 12px }
+.idea-card button:hover { background: #ffbd69; color: #15213d }
+.no-picks { margin-top: 16px; padding: 18px; font-size: 14px }
+@media (max-width: 1260px) {
+  .lift { flex-wrap: wrap; gap: 12px }
+  .lift-art { width: 70px; height: 56px }
+  .lift-actions { flex-basis: 100%; justify-content: start }
+}
+@media (max-width: 1150px) {
+  .calendar-icon { bottom: 12px; right: 51px }
+  .notes-grid, .idea-grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
+@media (max-width: 767px) {
+  .spark-button, .toast { bottom: calc(89px + env(safe-area-inset-bottom)) }
+  .spark-button { width: 50px; height: 50px; right: 14px }
+  main, main.practice-page { padding-bottom: calc(152px + env(safe-area-inset-bottom)) }
+  .lift { padding: 12px; border-radius: 18px }
+  .lift-copy { flex: 1; min-width: 0 }
+  .lift-copy p { font-size: 12px }
+  .lift-actions { flex: 1 0 100% }
+  .lift-actions button { font-size: 12px }
+  .choice-bar button { padding: 8px 12px; font-size: 12px; min-height: 42px }
+  .lodge-tools { margin: 20px 0 15px; padding: 12px; gap: 10px }
+  .lodge-tools select { font-size: 14px }
+  .calendar-icon { right: 58px }
+  .card-content .accent { margin-right: 33px }
+  .ideas h2 { font-size: 20px }
+}
+@media (max-width: 600px) {
+  .notes-grid, .idea-grid, .lodge-tools { grid-template-columns: minmax(0,1fr) }
+  .lift-actions { display: grid; grid-template-columns: 1fr auto }
+  .lift-actions .primary { grid-column: 1/-1; justify-content: center }
+  .lift-actions button:not(.primary) { min-height: 38px; padding: 5px }
+  .lift-list { margin-bottom: 16px }
+  .lift-art { width: 61px; height: 55px }
+  .lift h2 { font-size: 17px }
+  .lift .lift-actions button:last-child { font-size: 11px }
+  .lodge-tools .choice-bar { gap: 4px; justify-content: space-between }
+  .lodge-tools .choice-bar button { font-size: clamp(11px,3vw,13px); padding: 6px 8px }
+  .discover .choice-bar { gap: 6px }
+  .refresh-hint { font-size: 13px }
+  .ideas { margin-top: 24px }
+}

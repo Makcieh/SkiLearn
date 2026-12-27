@@ -1,0 +1,124 @@
+import type { AppSettings, Library, LodgeNote, Slope } from '../types/skilearn'
+import { demoLibrary } from './demo'
+
+let connection: Promise<IDBDatabase> | undefined
+function open() {
+  return connection ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('skilearn', 2)
+    request.onupgradeneeded = event => {
+      if (event.oldVersion === 1) {
+        // Only replace the old demo's short introductory clip, preserving progress and IDs.
+        const store = request.transaction!.objectStore('slopes')
+        const lookup = store.get('blender')
+        lookup.onsuccess = () => {
+          const slope: Slope | undefined = lookup.result
+          const video = slope?.videos[0]
+          if (video?.youtubeId === 'nIoXOplUvAw') {
+            video.youtubeId = 'mHnoznNqlis'
+            video.youtubeUrl = 'https://www.youtube.com/watch?v=' + video.youtubeId
+            store.put(slope)
+          }
+        }
+        return
+      }
+      const db = request.result
+      const slopes = db.createObjectStore('slopes', { keyPath: 'id' })
+      const notes = db.createObjectStore('notes', { keyPath: 'id' })
+      const settings = db.createObjectStore('settings')
+      // The schema and the initial records commit together, only for a new database.
+      const library = demoLibrary()
+      library.slopes.forEach(slope => slopes.add(slope))
+      library.notes.forEach(note => notes.add(note))
+      settings.add(library.settings, 'app')
+    }
+    request.onerror = () => {
+      connection = undefined
+      reject(request.error)
+    }
+    request.onsuccess = () => {
+      const db = request.result
+      db.onversionchange = () => {
+        db.close()
+        connection = undefined
+      }
+      resolve(db)
+    }
+  })
+}
+
+function committed(tx: IDBTransaction) {
+  return new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
+// Read, reconcile and write inside a single transaction. The final read's
+// callback runs while IndexedDB still accepts requests, including on mobile.
+async function snapshot(transform?: (current: Library) => Library): Promise<Library> {
+  const db = await open()
+  const tx = db.transaction(['slopes', 'notes', 'settings'], transform ? 'readwrite' : 'readonly')
+  const slopes = tx.objectStore('slopes')
+  const notes = tx.objectStore('notes')
+  const settings = tx.objectStore('settings')
+  const allSlopes = slopes.getAll()
+  const allNotes = notes.getAll()
+  const config = settings.get('app')
+  let result: Library
+  config.onsuccess = () => {
+    const current = { slopes: allSlopes.result, notes: allNotes.result, settings: config.result }
+    try {
+      result = transform ? transform(current) : current
+      if (!transform) return
+      slopes.clear()
+      notes.clear()
+      result.slopes.forEach(s => slopes.add(s))
+      result.notes.forEach(n => notes.add(n))
+      settings.put(result.settings, 'app')
+    } catch {
+      tx.abort()
+    }
+  }
+  await committed(tx)
+  const newest = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt)
+  result!.slopes.sort(newest)
+  result!.notes.sort(newest)
+  return result!
+}
+
+export const storageService = {
+  load: () => snapshot(),
+  updateLibrary: (transform: (data: Library) => Library) => snapshot(transform),
+  async markBackup(lastBackupAt: string) {
+    const db = await open()
+    const tx = db.transaction('settings', 'readwrite')
+    const store = tx.objectStore('settings')
+    const query = store.get('app')
+    query.onsuccess = () => store.put({ ...query.result, lastBackupAt }, 'app')
+    await committed(tx)
+  },
+  async saveSlope(slope: Slope) {
+    const db = await open()
+    const tx = db.transaction('slopes', 'readwrite')
+    tx.objectStore('slopes').put(slope)
+    await committed(tx)
+  },
+  async saveNote(note: LodgeNote) {
+    const db = await open()
+    const tx = db.transaction('notes', 'readwrite')
+    tx.objectStore('notes').put(note)
+    await committed(tx)
+  },
+  async deleteNote(id: string) {
+    const db = await open()
+    const tx = db.transaction('notes', 'readwrite')
+    tx.objectStore('notes').delete(id)
+    await committed(tx)
+  },
+  async saveSettings(settings: AppSettings) {
+    const db = await open()
+    const tx = db.transaction('settings', 'readwrite')
+    tx.objectStore('settings').put(settings, 'app')
+    await committed(tx)
+  },
+}

@@ -1,0 +1,94 @@
+.engine h2, .engine-actions, .mode-switch, .secondary, .recommendations a, .caution, .attach,
+.chat form, .trail-tools { display: flex; align-items: center; gap: 10px }
+.engine h2 svg, .charting svg, .source-label, .context small { color: var(--accent) }
+.engine form { padding: 20px 0 0 }
+.engine fieldset { display: grid; gap: 10px; min-width: 0 }
+.engine .muted { font-size: 13px; line-height: 1.55; font-weight: 500 }
+.engine label:not(.mode-switch) { margin-top: 9px; min-width: 0 }
+.engine label svg { display: inline; vertical-align: middle; margin-right: 7px }
+.engine label input[type=password] { letter-spacing: .05em }
+.engine input[type=password]::placeholder { letter-spacing: 0 }
+.mode-switch { justify-content: space-between; cursor: pointer; min-height: 40px }
+.engine .mode-switch input[role=switch] {
+  margin: 0; padding: 0; appearance: none; width: 49px; height: 28px; cursor: pointer;
+  background: #101d38; border-radius: 24px; border: 1px solid #ffffff4a
+}
+.mode-switch input::before { content: ''; display: block; height: 20px; width: 20px; border-radius: 50%; background: #c4d6eb; margin: 3px; transition: transform .18s }
+.engine .mode-switch input[role=switch]:checked { background: var(--accent) }
+.mode-switch input:checked::before { transform: translateX(21px); background: #17223e }
+.engine-actions { margin: 10px 0 2px; flex-wrap: wrap }
+.secondary, .trail-tools button, .starters button {
+  min-height: 44px; background: #ffffff0e; border: 1px solid #ffffff30;
+  padding: 9px 14px; border-radius: 13px; font-weight: 650; font-size: 14px; justify-content: center
+}
+.engine-actions button { flex: auto; min-height: 46px }
+.engine-actions .secondary:hover { background: #ffffff20 }
+.trail-column { min-width: 0 }
+.trail-tools { margin-top: 14px; flex-wrap: wrap; gap: 7px }
+.practice .trail-tools button { font-size: 12px; padding-inline: 12px; background: #132443df; color: #f0f6ff }
+.practice .trail-tools button:hover:not(:disabled):not(.primary) { background: #243b5b }
+.source-label { margin-top: 7px; font-size: 12px; font-weight: 650 }
+.charting, .fallback, .recommendations {
+  display: grid; padding: clamp(18px, 2vw, 30px); gap: 14px; overflow-wrap: anywhere;
+  background: linear-gradient(145deg, #25395afa, #111e39ed)
+}
+.fallback { margin-bottom: 14px }
+.practice > .fallback, .practice > .charting { max-width: 610px }
+.fallback .primary { min-height: 44px }
+.charting { padding-block: 42px; text-align: center; justify-items: center }
+.charting svg { animation: drift 2s infinite ease-in-out }
+.chart-load { width: 70%; max-width: 220px; height: 5px; border-radius: 10px; background: #ffffff20; overflow: hidden }
+.chart-load::before { display: block; content: ''; height: 100%; width: 50%; background: var(--accent); border-radius: inherit; animation: travel 1.6s ease-in-out infinite alternate }
+@keyframes drift { 50% { transform: translateY(-5px) } }
+@keyframes travel { to { transform: translateX(100%) } }
+.recommendations a { color: #ffda9f; border-top: var(--line); padding-top: 12px; min-height: 42px; font-weight: 600 }
+.recommendations a:hover { text-decoration: underline }
+.chat { display: flex; flex-direction: column; gap: 15px; padding-top: 12px; min-width: 0; overflow-wrap: anywhere }
+.context { display: grid; gap: 5px; background: #fff1; border: var(--line); border-radius: 15px; padding: 16px }
+.context small { font-size: 12px; font-weight: 650 }
+.context strong { font-size: 17px }
+.context p, .attach { color: var(--soft); font-size: 13px }
+.caution { color: #ffda9f; font-size: 13px }
+.caution svg { flex: none }
+.conversation { display: grid; gap: 10px; max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin }
+.conversation p { white-space: pre-wrap; line-height: 1.65 }
+.conversation .user, .conversation .coach { display: block; font-weight: 500; padding: 12px 15px; margin: 0; border-radius: 15px 15px 15px 3px; background: #ffffff10 }
+.conversation .user { justify-self: end; max-width: 90%; background: #ffca87; color: #15233e; border-radius: 15px 15px 3px 15px }
+.starters { display: grid; gap: 8px }
+.starters button { font-size: 13px; text-align: left; color: #ffda9f }
+.attach input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent) }
+.chat form { padding: 0 }
+.chat form textarea { margin-top: 0; min-width: 0; resize: vertical }
+.chat form .primary { padding: 0; height: 47px; width: 47px; min-height: 47px; flex: none }
+@media (min-width: 1024px) {
+  .workspace.topic-workspace { grid-template-columns: minmax(300px, .9fr) minmax(350px, 1.1fr) }
+}
+@media (max-width: 1023px) {
+  .trail-column { margin-top: 16px }
+  .topic-workspace { display: flex; flex-direction: column-reverse; gap: 18px; align-items: stretch }
+  .topic-workspace .trail-column, .trail-column .trail { margin-top: 0 }
+  .topic-workspace .trail li { scroll-margin-top: var(--top, 0px) }
+}
+@media (max-width: 540px) {
+  .chat { gap: 11px }
+  .conversation { max-height: 35dvh }
+  .chat form { position: sticky; bottom: 0; background: #1b2844; padding: 6px 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .charting svg, .chart-load::before { animation: none }
+  .mode-switch input::before { transition: none }
+}
+
+
+.topic-notes summary { color: var(--accent); font-size: 14px; cursor: pointer }
+.topic-notes textarea { margin-top: 12px; width: 100%; background: #0c1831; border: var(--line); border-radius: 12px; padding: 12px; font-weight: 500; font-size: 16px }
+.run-heading { flex-wrap: wrap; row-gap: 2px }
+.run-heading .next-run { margin-right: auto; padding-inline: 12px; border: 1px solid #ffe1a85c; border-radius: 20px }
+@media (max-width: 540px) {
+  .practice-drawer.glass { max-width: 100vw; inset: auto 0 0; margin: auto }
+  .practice-drawer > div { min-height: 0 }
+  .run-heading { column-gap: 6px }
+  .run-heading strong { gap: 5px }
+  .run-heading button { font-size: 11px }
+  .run-heading .next-run { margin: 0; padding-inline: 6px }
+}

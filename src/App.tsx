@@ -1,0 +1,202 @@
+import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, Compass, House, LaptopMinimalCheck, MountainSnow, TentTree } from 'lucide-react'
+import type { Library, LodgeNote, PracticeTarget, Slope } from './types/skilearn'
+import { skies, useSky, type Theme } from './sky'
+import { storageService } from './services/storageService'
+import { Landscape } from './components/Landscape'
+import { Slopes } from './components/Slopes'
+import { Practice } from './components/Practice'
+import { Lodge, NoteDialog, SparkButton } from './components/Lodge'
+import { LiftSettings } from './components/SkiLift'
+import { Discover } from './components/Discover'
+import { CoachSettings } from './components/CoachSettings'
+import { useCharting } from './useCharting'
+import './styles.css'
+import './coach.css'
+import './lodge.css'
+import { BackupPanel } from './components/BackupPanel'
+import './basecamp.css'
+
+const tabs = { Slopes: MountainSnow, Lodge: House, Discover: Compass, Basecamp: TentTree }
+type Tab = keyof typeof tabs
+const tabNames = Object.keys(tabs) as Tab[]
+
+function Navigation({ current, navigate }: { current: Tab, navigate: (tab: Tab) => void }) {
+  return <aside>
+    <button className="brand" onClick={() => { navigate('Slopes'); window.scrollTo(0, 0) }}><img src="/peak.svg" alt=""/>SkiLearn</button>
+    <nav aria-label="Main">
+      {tabNames.map(tab => {
+        const Icon = tabs[tab]
+        return <button key={tab} aria-current={current === tab ? 'page' : undefined} onClick={() => navigate(tab)}>
+          <Icon size={22} strokeWidth={1.85}/>{tab}
+        </button>
+      })}
+    </nav>
+    <div className="saved"><LaptopMinimalCheck size={18}/>Saved locally</div>
+  </aside>
+}
+
+type PickerProps = { selected: Theme, choose: (theme: Theme) => void }
+
+function SkyOptions({ selected, choose }: PickerProps) {
+  return <div className="sky-options">
+    {(Object.keys(skies) as Theme[]).map(theme => {
+      const { label, icon: Icon } = skies[theme]
+      return <button key={theme} aria-pressed={theme === selected} onClick={() => choose(theme)}>
+        <span className="swatch" data-sky={theme}><Icon size={19}/></span>
+        {label}{selected === theme && <Check className="ml-auto accent" size={18}/>}
+      </button>
+    })}
+  </div>
+}
+
+function SkyButton({ resolved, selected, choose }: PickerProps & { resolved: Exclude<Theme, 'auto'> }) {
+  const { icon: Icon, label } = skies[resolved]
+  return <>
+    <button className="sky-button" popoverTarget="sky-picker" aria-label={'Sky theme, '+ label}>
+      <Icon size={21}/>{label}<ChevronDown size={16}/>
+    </button>
+    <div className="glass" popover="auto" id="sky-picker">
+      <SkyOptions selected={selected} choose={theme => {
+        document.getElementById('sky-picker')?.hidePopover()
+        choose(theme)
+      }}/>
+    </div>
+  </>
+}
+
+export default function App() {
+  const [library, setLibrary] = useState<Library>()
+  const current = useRef(new Map<string, Slope>())
+  const charting = useCharting(current.current, change)
+  const [failed, setFailed] = useState(false)
+  const [warning, setWarning] = useState('')
+  const [tab, setTab] = useState<Tab>('Slopes')
+  const [practiceLocation, setPractice] = useState<{ id: string, target?: PracticeTarget }>()
+  const practice = library?.slopes.find(s => s.id === practiceLocation?.id)
+  const [revision, setRevision] = useState(0)
+  const [capture, setCapture] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  useEffect(() => {
+    if (!feedback) return
+    const timer = window.setTimeout(() => setFeedback(''), 2600)
+    return () => window.clearTimeout(timer)
+  }, [feedback])
+  const selected = library?.settings.skyTheme ?? 'auto'
+  const sky = useSky(selected)
+  useEffect(() => {
+    storageService.load().then(data => {
+      data.slopes.forEach(s => current.current.set(s.id, s))
+      setLibrary(data)
+    }).catch(() => setFailed(true))
+  }, [])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    document.title = (practice?.title ?? (tab === 'Slopes' ? 'My Slopes' : tab)) + ' · SkiLearn'
+  }, [tab, practice?.title])
+
+  function navigate(next: Tab) {
+    setPractice(undefined)
+    setTab(next)
+  }
+
+  async function choose(theme: Theme) {
+    if (!library) return
+    const settings = { ...library.settings, skyTheme: theme }
+    setWarning('')
+    try {
+      await storageService.saveSettings(settings)
+      setLibrary(prev => prev && { ...prev, settings })
+    } catch {
+      setWarning('Couldn’t save your theme. Check your browser storage.')
+    }
+  }
+
+  function change(updated: Slope) {
+    const slope = { ...updated, updatedAt: new Date().toISOString() }
+    current.current.set(slope.id, slope)
+    setLibrary(prev => prev && { ...prev, slopes: prev.slopes.map(s => s.id === slope.id ? slope : s) })
+    storageService.saveSlope(slope).catch(() => {
+      setWarning('Couldn’t save your last practice change. Check browser storage before leaving.')
+    })
+  }
+
+  async function saveNote(updated: LodgeNote) {
+    const note = { ...updated, updatedAt: new Date().toISOString() }
+    await storageService.saveNote(note)
+    setLibrary(prev => prev && { ...prev, notes: prev.notes.some(n => n.id === note.id)
+      ? prev.notes.map(n => n.id === note.id ? note : n) : [note, ...prev.notes] })
+    if (note.type === 'spark' || library?.notes.some(n => n.id === note.id)) setFeedback('Saved to Lodge')
+  }
+
+  async function removeNote(id: string) {
+    await storageService.deleteNote(id)
+    setLibrary(prev => prev && { ...prev, notes: prev.notes.filter(n => n.id !== id) })
+    setFeedback('Note deleted')
+  }
+
+  function open(slope: Slope, target?: PracticeTarget) {
+    const index = slope.videos.findIndex(v => v.id === target?.videoId)
+    if (index >= 0 && index !== slope.activeVideoIndex) change({ ...slope, activeVideoIndex: index })
+    else if (slope !== current.current.get(slope.id)) change(slope)
+    setTab('Slopes')
+    setPractice({ id: slope.id, target })
+  }
+
+  async function create(slope: Slope, notes?: string, queries?: string[]) {
+    await storageService.saveSlope(slope)
+    current.current.set(slope.id, slope)
+    setLibrary(prev => prev && { ...prev, slopes: [slope, ...prev.slopes] })
+    open(slope)
+    if (!slope.videos.length && library) void charting.topic(slope, library.settings, notes, queries)
+  }
+
+  return <div data-sky={sky} className="app">
+    <Landscape/>
+    {!library ? <div className="grid min-h-dvh place-items-center">
+      {failed ? <div role="alert" className="glass panel">Allow site storage to open SkiLearn.
+        <button className="primary mt-4" onClick={() => location.reload()}>Try again</button></div> :
+        <MountainSnow size={36} aria-label="Loading slopes"/>}
+    </div> : <>
+      <Navigation current={tab} navigate={navigate}/>
+      <main className={practice ? 'practice-page' : undefined}>
+        <header><SkyButton resolved={sky} selected={selected} choose={choose}/></header>
+        {warning && <p role="alert">{warning}</p>}
+        {practice ? <Practice key={practice.id} slope={practice} capturing={capture} target={practiceLocation?.target} settings={library.settings} charting={charting} change={change} saveNote={saveNote} back={() => navigate('Slopes')}/> :
+          tab === 'Slopes' ? <Slopes slopes={library.slopes} settings={library.settings} open={open} create={create} change={change}/> :
+          tab === 'Basecamp' ? <>
+            <h1>Basecamp</h1>
+            <div className="camp-grid">
+            <BackupPanel library={library} pending={Object.values(charting.jobs).some(job => job.loading)}
+              backedUp={lastBackupAt => setLibrary(prev => prev && { ...prev, settings: { ...prev.settings, lastBackupAt } })}
+              restored={data => {
+                current.current.clear()
+                data.slopes.forEach(s => current.current.set(s.id, s))
+                setLibrary(data)
+                setRevision(n => n + 1)
+                setWarning('')
+              }}/>
+            <CoachSettings key={revision} settings={library.settings} save={async patch => {
+              const settings = { ...library.settings, ...patch }
+              await storageService.saveSettings(settings)
+              setLibrary(prev => prev && { ...prev, settings })
+            }}/>
+            <LiftSettings slopes={library.slopes} test={s => { change(s); navigate('Slopes') }}/>
+            <section className="glass panel">
+              <h2>Sky theme</h2>
+              <p className="muted mt-1 mb-5">Automatic follows the time of day on this device.</p>
+              <SkyOptions selected={selected} choose={choose}/>
+            </section>
+            </div>
+          </> : tab === 'Lodge' ?
+            <Lodge library={library} save={saveNote} remove={removeNote} create={create}
+              jump={(slope, videoId, second) => open(slope, { videoId, second })}/> :
+            <Discover library={library} create={create}/>}
+      </main>
+      <SparkButton capture={() => setCapture(true)}/>
+      {capture && <NoteDialog slopes={library.slopes} defaultSlope={practice?.id}
+        save={saveNote} remove={removeNote} close={() => setCapture(false)}/>}
+      {feedback && <div className="toast" role="status"><Check size={17}/>{feedback}</div>}
+    </>}
+  </div>
+}
