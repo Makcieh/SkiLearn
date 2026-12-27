@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Compass, House, LaptopMinimalCheck, MountainSnow, TentTree } from 'lucide-react'
+import { Check, ChevronDown, Compass, House, LaptopMinimalCheck, Map as MapIcon, MountainSnow, TentTree } from 'lucide-react'
 import type { Library, LodgeNote, PracticeTarget, Slope } from './types/skilearn'
 import { skies, useSky, type Theme } from './sky'
 import { storageService } from './services/storageService'
+import { version } from '../package.json'
+import { Onboarding } from './components/Onboarding'
 import { Landscape } from './components/Landscape'
 import { Slopes } from './components/Slopes'
 import { Practice } from './components/Practice'
@@ -75,6 +77,7 @@ export default function App() {
   const [practiceLocation, setPractice] = useState<{ id: string, target?: PracticeTarget }>()
   const practice = library?.slopes.find(s => s.id === practiceLocation?.id)
   const [revision, setRevision] = useState(0)
+  const [tour, setTour] = useState<'welcome' | 'replay'>()
   const [capture, setCapture] = useState(false)
   const [feedback, setFeedback] = useState('')
   useEffect(() => {
@@ -85,15 +88,26 @@ export default function App() {
   const selected = library?.settings.skyTheme ?? 'auto'
   const sky = useSky(selected)
   useEffect(() => {
-    storageService.load().then(data => {
+    let active = true
+    Promise.all([storageService.load(), storageService.needsTour()]).then(([data, welcome]) => {
+      if (!active) return
+      if (welcome) setTour('welcome')
       data.slopes.forEach(s => current.current.set(s.id, s))
       setLibrary(data)
-    }).catch(() => setFailed(true))
+    }).catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
   }, [])
   useEffect(() => {
     window.scrollTo(0, 0)
     document.title = (practice?.title ?? (tab === 'Slopes' ? 'My Slopes' : tab)) + ' · SkiLearn'
   }, [tab, practice?.title])
+
+  function closeTour() {
+    setTour(undefined)
+    if (tour === 'welcome') {
+      storageService.dismissTour().catch(() => setWarning('Couldn’t save the tour preference. It may appear again next time.'))
+    }
+  }
 
   function navigate(next: Tab) {
     setPractice(undefined)
@@ -165,7 +179,10 @@ export default function App() {
         {practice ? <Practice key={practice.id} slope={practice} capturing={capture} target={practiceLocation?.target} settings={library.settings} charting={charting} change={change} saveNote={saveNote} back={() => navigate('Slopes')}/> :
           tab === 'Slopes' ? <Slopes slopes={library.slopes} settings={library.settings} open={open} create={create} change={change}/> :
           tab === 'Basecamp' ? <>
-            <h1>Basecamp</h1>
+            <div className="camp-heading">
+              <h1>Basecamp</h1>
+              <button className="secondary" onClick={() => setTour('replay')}><MapIcon size={17}/>Replay tour</button>
+            </div>
             <div className="camp-grid">
             <BackupPanel library={library} pending={Object.values(charting.jobs).some(job => job.loading)}
               backedUp={lastBackupAt => setLibrary(prev => prev && { ...prev, settings: { ...prev.settings, lastBackupAt } })}
@@ -188,11 +205,13 @@ export default function App() {
               <SkyOptions selected={selected} choose={choose}/>
             </section>
             </div>
+            <p className="camp-version">SkiLearn v{version}</p>
           </> : tab === 'Lodge' ?
             <Lodge library={library} save={saveNote} remove={removeNote} create={create}
               jump={(slope, videoId, second) => open(slope, { videoId, second })}/> :
             <Discover library={library} create={create}/>}
       </main>
+      {tour && <Onboarding replay={tour === 'replay'} close={closeTour}/>}
       <SparkButton capture={() => setCapture(true)}/>
       {capture && <NoteDialog slopes={library.slopes} defaultSlope={practice?.id}
         save={saveNote} remove={removeNote} close={() => setCapture(false)}/>}

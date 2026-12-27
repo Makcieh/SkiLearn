@@ -1,10 +1,11 @@
+import { openLibrary } from './start.mjs'
 import { test, expect } from '@playwright/test'
 
 for (const title of ['Rubik', 'Origami', 'Blender']) {
   test('live YouTube practice · ' + title, async ({ page }, info) => {
     test.skip(!process.env.SKILEARN_LIVE, 'Requires YouTube access')
     test.setTimeout(75000)
-    await page.goto('/')
+    await openLibrary(page)
     await page.locator('.slope-card').filter({ hasText: title }).click()
     const btn = name => page.getByRole('button', {name, exact: true})
     try {
@@ -38,7 +39,7 @@ for (const title of ['Rubik', 'Origami', 'Blender']) {
 test('live YouTube seeks to the sample Lodge timestamp', async ({ page }, info) => {
   test.skip(!process.env.SKILEARN_LIVE, 'Requires YouTube access')
   test.setTimeout(55000)
-  await page.goto('/')
+  await openLibrary(page)
   const button = name => page.getByRole('button', { name, exact:true })
   await button('Lodge').click()
   await page.locator('.stamp-link').click()
@@ -57,7 +58,7 @@ test('live YouTube seeks to the sample Lodge timestamp', async ({ page }, info) 
 test('live YouTube resumes playback from a newly saved Lodge note', async ({ page }, info) => {
   test.skip(!process.env.SKILEARN_LIVE, 'Requires YouTube access')
   test.setTimeout(85000)
-  await page.goto('/')
+  await openLibrary(page)
   const button = name => page.getByRole('button', { name, exact:true })
   await page.locator('.slope-card').filter({hasText:'Rubik'}).click()
   await button('Play').click()

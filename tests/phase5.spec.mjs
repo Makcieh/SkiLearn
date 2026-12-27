@@ -1,3 +1,4 @@
+import { openLibrary } from './start.mjs'
 import { test, expect, chromium } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { installPlayer } from './player.mjs'
@@ -11,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://www.youtube.com/iframe_api', route => route.fulfill({
     contentType:'application/javascript',body:'(' + installPlayer.toString() + ')()'
   }))
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('.slope-card')).toHaveCount(3)
 })
 
@@ -61,7 +62,7 @@ test('private profile restores notes, cached checkpoints, settings and progress 
   const profile = await browser.newContext({baseURL:new URL(page.url()).origin,viewport:{width:360,height:790}})
   try {
     const fresh = await profile.newPage()
-    await fresh.goto('/')
+    await openLibrary(fresh)
     await click(fresh,'Basecamp')
     await upload(fresh,data)
     await expect(dialog(fresh)).toContainText('Found 4 slopes, 4 Lodge notes and 1 cached AI run.')

@@ -1,3 +1,4 @@
+import { openLibrary } from './start.mjs'
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { installPlayer } from './player.mjs'
@@ -11,7 +12,7 @@ test.beforeEach(async ({page}) => {
   await page.route('https://www.youtube.com/iframe_api', route => route.fulfill({
     contentType: 'application/javascript', body: '(' + installPlayer.toString() + ')()',
   }))
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('.slope-card')).toHaveCount(3)
 })
 

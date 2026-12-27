@@ -30,6 +30,9 @@ function open() {
       library.slopes.forEach(slope => slopes.add(slope))
       library.notes.forEach(note => notes.add(note))
       settings.add(library.settings, 'app')
+      // Only brand-new libraries need a tour. Keep this device flag separate
+      // from preferences so upgrades, restores and demo resets leave it alone.
+      settings.add(true, 'tourPending')
     }
     request.onerror = () => {
       connection = undefined
@@ -88,6 +91,19 @@ async function snapshot(transform?: (current: Library) => Library): Promise<Libr
 
 export const storageService = {
   load: () => snapshot(),
+  async needsTour() {
+    const db = await open()
+    const tx = db.transaction('settings', 'readonly')
+    const request = tx.objectStore('settings').get('tourPending')
+    await committed(tx)
+    return request.result === true
+  },
+  async dismissTour() {
+    const db = await open()
+    const tx = db.transaction('settings', 'readwrite')
+    tx.objectStore('settings').delete('tourPending')
+    await committed(tx)
+  },
   updateLibrary: (transform: (data: Library) => Library) => snapshot(transform),
   async markBackup(lastBackupAt: string) {
     const db = await open()

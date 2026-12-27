@@ -1,0 +1,61 @@
+.camp-heading, .tour-position, .tour-position div, .tour-actions, .tour-tip, .tour-demo, .tour-demo button, .tour-timeline div {
+  display: flex; align-items: center; gap: 10px;
+}
+.camp-heading { justify-content: space-between; flex-wrap: wrap }
+.camp-heading .secondary, .tour-skip { background: #132442df; border: var(--line) }
+.camp-heading .secondary:hover, .tour-skip:hover { background: #283b60 }
+.camp-version { color: var(--soft); font-size: 13px; margin: 22px 0 0 4px; text-shadow: 0 1px 5px #0b143a }
+dialog.tour.glass {
+  width: min(480px, 92vw); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  border-radius: 24px; background: linear-gradient(135deg, #253b60, #14213e 80%); color: white; padding: 0;
+  overflow-x: hidden; overscroll-behavior: contain;
+}
+.tour::backdrop { background: #07102abe }
+.tour-scene { display: block; width: 100%; height: auto; max-height: 28dvh }
+.tour-skip {
+  position: absolute; right: 14px; top: 12px; border-radius: 28px;
+  min-height: 40px; padding: 0 15px; font-size: 13px; font-weight: 700;
+}
+.tour-body { padding: clamp(21px, 4.8vw, 30px) }
+.tour-position { justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--accent) }
+.tour-position div { gap: 6px }
+.tour-position i { background: #99aacc75; height: 7px; width: 7px; border-radius: 9px }
+.tour-position .current-stop { background: var(--accent); width: 22px }
+.tour h2 { font-size: clamp(23px, 6vw, 28px); margin: 10px 0; line-height: 1.23; outline: none }
+.tour p { color: #e1eaf8; font-size: 15px; line-height: 1.65 }
+.tour strong { font-weight: 750; color: #fff }
+.tour-tip, .tour-demo {
+  margin-top: 19px; padding: 14px; font-size: 13px; font-weight: 550; line-height: 1.6;
+  min-height: 76px; color: var(--soft); background: #0e193a70; border-radius: 14px;
+}
+.tour-tip svg { flex: none; color: var(--accent) }
+.tour-actions { margin-top: 23px }
+.tour-actions .secondary { padding-inline: 15px; min-height: 48px }
+.tour-actions .primary { flex: 1; min-height: 48px; font-size: 15px; transition-property: transform }
+.tour-actions .secondary:hover { background: #ffffff21 }
+.tour-demo { gap: 16px }
+.tour-demo button {
+  color: var(--accent); font-weight: 750; font-size: 13px; padding: 0 12px;
+  min-height: 44px; border-radius: 11px; border: 1px solid #ffc373af; gap: 6px;
+}
+.tour-demo button[aria-pressed=true] { background: var(--accent); color: #132442 }
+.tour-timeline { flex: 1; font-size: 12px; font-variant-numeric: tabular-nums }
+.tour-timeline div { justify-content: space-between }
+.tour-track { position: relative; height: 6px; margin: 6px 4px 8px; background: #637495; border-radius: 8px }
+.tour-track span { position: absolute; left: 0; top: -3px; width: 12px; height: 12px; background: white; border-radius: 50% }
+.tour-demo button[aria-pressed=true] + div .tour-track { background: var(--accent) }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-demo button[aria-pressed=true] + div .tour-track span { animation: practice-loop 5s linear infinite }
+}
+@keyframes practice-loop { to { left: calc(100% - 12px) } }
+@media (max-height: 620px) {
+  .tour-scene { max-height: 18dvh }
+  .tour-body { padding-block: 16px }
+  .tour-actions, .tour-tip, .tour-demo { margin-top: 12px }
+}
+@media (max-width: 420px) {
+  .camp-heading .secondary { padding-inline: 11px; gap: 6px; font-size: 13px }
+  .tour p { font-size: 14px }
+  .tour-skip { right: 9px; top: 9px; padding: 0 12px; min-height: 38px }
+  .tour-tip, .tour-demo { padding: 12px }
+}

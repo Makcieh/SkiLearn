@@ -4,11 +4,13 @@ Turn a YouTube tutorial into a practice routine. Loop the part you’re working 
 
 **[Open SkiLearn](https://skilearn.pages.dev/)** · [Try a lesson](#try-a-lesson) · [Transfer your progress](#transfer-your-progress) · [Run locally](#run-locally)
 
-No sign-up or API key is needed to try it. SkiLearn starts in Demo Mode and saves your work in this browser.
+**Version 0.9.0** · No sign-up or API key is needed to try it. SkiLearn starts in Demo Mode and saves your work in this browser.
 
 [![SkiLearn in the Alto Sunset theme showing progress on the cube, Blender, and origami lessons](docs/slopes.png)](https://skilearn.pages.dev/)
 
 ## Try a lesson
+
+On your first visit, a short tour introduces slopes, lets you try a practice loop, and shows where to find saved notes. Choose **Skip tour** to start immediately. Open **Basecamp → Replay tour** any time to see it again.
 
 1. Open **Slopes** and select **Solve a 3x3 Rubik’s Cube**. A *slope* is a skill you’re learning.
 2. Select **Finish the middle layer** in the checkpoint trail. Press **Play**, then **A–B** to repeat that step. Slow the video down or use **Edit times** to fine-tune the loop.

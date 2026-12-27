@@ -1,3 +1,4 @@
+import { openLibrary } from './start.mjs'
 import { test, expect } from '@playwright/test'
 
 for (const [width, height] of [[1440, 900], [375, 812], [768, 1024], [1280, 720], [360, 740]]) {
@@ -5,7 +6,7 @@ for (const [width, height] of [[1440, 900], [375, 812], [768, 1024], [1280, 720]
     await page.setViewportSize({width, height})
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.route('https://www.youtube.com/iframe_api', route => route.abort())
-    await page.goto('/')
+    await openLibrary(page)
     const button = name => page.getByRole('button', {name, exact: true})
     await expect(page.locator('.slope-card')).toHaveCount(3)
     await expect(page.getByText('2 of 4 checkpoints')).toHaveCount(2)
@@ -40,7 +41,7 @@ for (const [width, height] of [[1440, 900], [375, 812], [768, 1024], [1280, 720]
 test('automatic sky follows local time and respects motion preferences', async ({ page }, info) => {
   await page.setViewportSize({width: 1366, height: 768})
   await page.clock.install({ time: new Date(2026, 11, 27, 7, 59, 45) })
-  await page.goto('/')
+  await openLibrary(page)
   const mood = page.locator('.sky-button')
   await expect(mood).toHaveText('Dawn Glow')
   await page.clock.fastForward('01:00')
@@ -58,7 +59,7 @@ test('automatic sky follows local time and respects motion preferences', async (
 
 test('new video and topic survive reload and do not duplicate demos', async ({ page }, info) => {
   await page.setViewportSize({width: 375, height: 812})
-  await page.goto('/')
+  await openLibrary(page)
   const add = page.getByRole('button', { name: 'Chart New Slope' })
   const dialog = page.getByRole('dialog')
   const save = dialog.getByRole('button', { name: 'Chart New Slope' })
