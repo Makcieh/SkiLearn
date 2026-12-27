@@ -31,7 +31,9 @@ Enable [Gemini coaching](#optional-gemini-coaching) before adding a public YouTu
 
 - **No key yet?** Select **Set up Gemini** inside the trail, choose **Connect built-in coach**, then select **Analyze video**. You can also choose **Chart checkpoint** to work by hand. Demo Mode keeps the built-in examples and separate topic plans available. It leaves your video trail empty.
 - **Already have a sample trail from 0.9.0?** Enable Gemini and choose **Upgrade sample trail**. Confirm **Replace checkpoints** to replace the selected run’s steps, timing edits and completion marks when analysis succeeds. Export a backup first if you want a copy. Lodge notes stay in place.
-- **Analysis failed?** Check the link and your settings, then select **Retry analysis**. Your saved trail remains available. **Paste Notes** can also build a separate, untimed topic plan from a transcript.
+- **Analysis failed?** Reopen the slope and choose **Analyze video** or **Retry analysis**. You can reuse the existing slope. Your saved trail remains available. **Paste Notes** can also build a separate, untimed topic plan from a transcript.
+
+SkiLearn reads Gemini’s playback times (for example, **01:45** means 105 seconds) and checks them against the selected run. On an empty trail, if only some checkpoints have complete instructions and valid times, SkiLearn saves those and shows a notice. When replacing a saved trail, an incomplete or invalid response leaves your work intact.
 
 Successful analysis is stored locally with the run. Reopening it uses that saved trail. **Re-chart Run** requests a new analysis after confirmation.
 

@@ -4,20 +4,20 @@ import { localId } from './slopes'
 import { updateVideo } from './practice'
 import type { AppSettings, RunChunk, Slope, VideoSource } from './types/skilearn'
 
-type Job = { loading: boolean, error?: string }
+type Job = { loading: boolean, error?: string, notice?: string }
 export type Charting = ReturnType<typeof useCharting>
 
 export function useCharting(current: Map<string, Slope>, change: (slope: Slope) => void) {
   const pending = useRef(new Set<string>())
   const [jobs, setJobs] = useState<Record<string, Job>>({})
 
-  async function start(key: string, work: () => Promise<void>) {
+  async function start(key: string, work: () => Promise<void | string>) {
     if (pending.current.has(key)) return
     pending.current.add(key)
     setJobs(prev => ({ ...prev, [key]: { loading: true } }))
     try {
-      await work()
-      setJobs(prev => ({ ...prev, [key]: { loading: false } }))
+      const notice = await work()
+      setJobs(prev => ({ ...prev, [key]: { loading: false, notice: notice || undefined } }))
     } catch (error) {
       setJobs(prev => ({ ...prev, [key]: { loading: false, error: aiError(error) } }))
     } finally {
@@ -29,13 +29,24 @@ export function useCharting(current: Map<string, Slope>, change: (slope: Slope) 
     if ((run.isAnalyzed || run.checkpoints.length) && !replace) return
     if (isDemo(settings) || video.kind === 'topic' || run.endSec <= run.startSec) return
     return start(run.id, async () => {
-      const lesson = await analyzeYouTubeVideo(settings, video, slope.title, run)
+      const { checkpoints, difficulty, partial } = await analyzeYouTubeVideo(settings, video, slope.title, run)
       const latest = current.get(slope.id)
-      const source = latest?.videos.find(v => v.id === video.id)
-      // A manual edit, duration correction or chapter import wins over a stale response.
-      if (!latest || !source || !source.runs.includes(run)) return
-      const updated: RunChunk = { ...run, ...lesson, isAnalyzed: true, source: 'gemini' }
-      change(updateVideo(latest, { ...source, runs: source.runs.map(r => r.id === run.id ? updated : r) }))
+      const source = latest?.videos.find(v => v.id === video.id && v.youtubeId === video.youtubeId)
+      const target = source?.runs.find(r => r.id === run.id)
+      if (!latest || !source || !target) return
+      // YouTube can refine duration when playback starts. Only reconcile
+      // an untouched, empty interval. Manual edits and new chapters win.
+      if (target !== run) {
+        if (replace || target.isAnalyzed || target.checkpoints.length || target.difficulty !== run.difficulty) return
+        if (target.startSec !== run.startSec || Math.abs(target.endSec - run.endSec) > 1 ||
+            checkpoints.some(g => g.startSec >= target.endSec)) {
+          return 'YouTube updated the video duration. Select Analyze video to use the new times.'
+        }
+      }
+      const updated: RunChunk = { ...target, difficulty, isAnalyzed: true, source: 'gemini',
+        checkpoints: checkpoints.map(g => ({ ...g, endSec: Math.min(g.endSec, target.endSec) })) }
+      change(updateVideo(latest, { ...source, runs: source.runs.map(r => r === target ? updated : r) }))
+      if (partial) return 'Some steps had incomplete details or invalid times. Only steps with complete details and valid times were saved. Use Re-chart Run to try again.'
     })
   }
 

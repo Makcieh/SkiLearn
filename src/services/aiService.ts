@@ -41,28 +41,36 @@ function textField(value: unknown, limit = 3000): string {
   return value.trim()
 }
 
-function validateSteps(data: unknown, bounds?: Range): Checkpoint[] {
+function validateSteps(data: unknown, bounds?: Range, allowPartial = false) {
   if (!Array.isArray(data) || data.length < (bounds ? 1 : 4) || data.length > (bounds ? maxVideoSteps : 8)) throw new InvalidResult()
-  let previous = bounds?.startSec ?? 0
-  return data.map((item, i) => {
-    const raw = record(item)
-    const start = bounds ? raw.startSec : i
-    const end = bounds ? raw.endSec : i + 1
-    if (typeof start !== 'number' || typeof end !== 'number' ||
-        !Number.isSafeInteger(start) || !Number.isSafeInteger(end)) throw new InvalidTiming()
-    // YouTube floors the duration, while Gemini can round up or include
-    // the shared second between adjacent intervals. Trim only that second.
-    const startSec = start === previous - 1 && start >= 0 ? previous : start
-    const endSec = bounds && end === bounds.endSec + 1 ? bounds.endSec : end
-    if (startSec < previous || endSec <= startSec || (bounds && endSec > bounds.endSec)) throw new InvalidTiming()
-    previous = endSec
-    return {
-      id: localId(), title: textField(raw.title, 180), startSec, endSec, completed: false,
-      ...(bounds ? videoLesson(raw) : { instructions: textField(raw.instructions) }),
-      keyMoves: textField(raw.keyMoves, 500),
-      gateCheckDrill: textField(raw.gateCheckDrill, 800),
+  const checkpoints: Checkpoint[] = []
+  let skipped: InvalidResult | InvalidTiming | undefined
+  for (const [i, item] of data.entries()) {
+    try {
+      const raw = record(item)
+      const start = bounds ? raw.startSec : i
+      const end = bounds ? raw.endSec : i + 1
+      if (typeof start !== 'number' || typeof end !== 'number' ||
+          !Number.isSafeInteger(start) || !Number.isSafeInteger(end)) throw new InvalidTiming()
+      // YouTube floors the duration. Tolerate a single shared or rounded second.
+      const previous = checkpoints.at(-1)?.endSec ?? bounds?.startSec ?? 0
+      const startSec = start === previous - 1 && start >= 0 ? previous : start
+      const endSec = bounds && end === bounds.endSec + 1 ? bounds.endSec : end
+      if (startSec < previous || endSec <= startSec || (bounds && endSec > bounds.endSec)) throw new InvalidTiming()
+      checkpoints.push({
+        id: localId(), title: textField(raw.title, 180), startSec, endSec, completed: false,
+        ...(bounds ? videoLesson(raw) : { instructions: textField(raw.instructions) }),
+        keyMoves: textField(raw.keyMoves, 500),
+        gateCheckDrill: textField(raw.gateCheckDrill, 800),
+      })
+    } catch (error) {
+      // Never replace an existing trail with a partial result.
+      if (!allowPartial || !(error instanceof InvalidResult || error instanceof InvalidTiming)) throw error
+      skipped = error
     }
-  })
+  }
+  if (!checkpoints.length) throw skipped ?? new InvalidResult()
+  return checkpoints
 }
 
 export function aiError(error: unknown) {
@@ -135,7 +143,9 @@ export async function analyzeYouTubeVideo(settings: AppSettings, video: VideoSou
   const chapter = video.customChapters ? run.label : undefined
   const result = await request(settings, { task:'video', media: lessonMedia(settings, video, run), skillTitle, chapter })
   if (Array.isArray(result.checkpoints) && !result.checkpoints.length) throw new NoLesson()
-  return { checkpoints: validateSteps(result.checkpoints, run), difficulty: parseDifficulty(result.difficulty) }
+  const checkpoints = validateSteps(result.checkpoints, run, !run.checkpoints.length && !run.isAnalyzed)
+  const partial = Array.isArray(result.checkpoints) && checkpoints.length < result.checkpoints.length
+  return { checkpoints, partial, difficulty: parseDifficulty(result.difficulty) }
 }
 
 export async function analyzeTopicOrTranscriptFallback(settings: AppSettings, skillTitle: string, notes = '') {

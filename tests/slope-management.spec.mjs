@@ -122,3 +122,42 @@ test('a late AI response cannot bring a deleted slope back',async({page})=>{
   await expect(page.locator('.slope-card')).toHaveCount(3)
   await expect(card(page,'UI UX')).toHaveCount(0)
 })
+
+
+test('new video keeps valid steps if another step exceeds the player duration',async({page})=>{
+  let calls=0
+  await page.route('**/api/coach',r=>{
+    if (r.request().postDataJSON().task==='test') return r.fulfill({json:{status:'ready'}})
+    calls++
+    return r.fulfill({json:lesson(550)})
+  })
+  await addVideo(page)
+  await expect(page.locator('.gate-title')).toHaveCount(3)
+  await expect(page.getByText(/Some steps had incomplete/)).toBeVisible()
+  await page.reload()
+  await card(page,'UI UX').click()
+  await expect(page.locator('.gate-title')).toHaveCount(3)
+  expect(calls).toBe(1)
+})
+
+test('a one-second duration correction while Gemini is working preserves analysis and rating',async({page})=>{
+  let release
+  const gate=new Promise(resolve=>{ release=resolve })
+  await page.route('**/api/coach',async r=>{
+    if (r.request().postDataJSON().task==='test') return r.fulfill({json:{status:'ready'}})
+    await gate
+    await r.fulfill({json:lesson(498)})
+  })
+  await addVideo(page)
+  await expect(page.locator('.charting')).toBeVisible()
+  await page.evaluate(()=>{ window.player.length=497; window.player.playVideo() })
+  await expect(page.getByText('08:17',{exact:false}).first()).toBeVisible()
+  release()
+  await expect(page.locator('.gate-title')).toHaveCount(4)
+  await expect(page.locator('.gate-title').last()).toContainText('06:47 – 08:17')
+  await expect(page.locator('.practice-tier')).toHaveText('Beginner')
+  await page.reload()
+  await card(page,'UI UX').click()
+  await expect(page.locator('.gate-title')).toHaveCount(4)
+  await expect(page.locator('.practice-tier')).toHaveText('Beginner')
+})

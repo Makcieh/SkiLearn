@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { moods } from '../discovery'
-import { tiers } from '../slopes'
+import { parseTime } from '../practice'
+import { duration, tiers } from '../slopes'
 
 export const hostedModel = 'gemini-3.5-flash-lite'
 const title = z.string().trim().min(1).max(300)
@@ -33,7 +34,6 @@ export const coachTask = z.discriminatedUnion('task', [
 ])
 export type CoachTask = z.infer<typeof coachTask>
 const string = { type: 'string' }
-const integer = { type: 'integer' }
 const object = (properties: Record<string, unknown>) => ({
   type: 'object', properties, required: Object.keys(properties), additionalProperties: false,
 })
@@ -54,7 +54,7 @@ In reason, give one short sentence citing a specific example from this interval 
 // array limits can exceed Gemini's structured output complexity budget.
 // The prompt and validateSteps/videoLesson enforce both limits locally.
 const videoSchema = object({ difficulty: difficultySchema, checkpoints: { type: 'array', items: object({
-  title: string, startSec: integer, endSec: integer, whatHappens: string, whyItMatters: string,
+  title: string, startTime: string, endTime: string, whatHappens: string, whyItMatters: string,
   steps: { type: 'array', items: string }, keyMoves: string, gateCheckDrill: string,
 }) } })
 
@@ -90,7 +90,8 @@ ${ratingPrompt}
 Put the tier and reason in difficulty. Teach the lesson at the assessed level.
 Infer the boundaries yourself even without chapters, timestamps, speech or captions. Use visible actions, changes on screen, spoken explanations and chapter cues where present. Split at meaningful changes of concept or technique. Skip sponsorships and filler. Never divide by equal time or fill a template.
 Choose as many distinct checkpoints as the material warrants (up to ${maxVideoSteps}). If the video is inaccessible or there is no lesson in the interval, return an empty checkpoints array. Never infer a lesson just from its title.
-Use ordered, non-overlapping intervals with ${startSec} <= startSec < endSec <= ${endSec}, in absolute whole seconds from the beginning of the full video. Convert any clip-relative times to absolute seconds.
+Read the YouTube playback clock. For startTime and endTime use ${endSec >= 3600 ? 'H:MM:SS' : 'MM:SS'} strings with colons, never numbers or total seconds. Use the full video's timeline, even for clips.
+The allowed interval is ${duration(startSec)} through ${duration(endSec)}. Check each startTime and endTime against these limits. Use increasing, non-overlapping intervals of positive length.
 For each checkpoint:
 - title: name the specific concept or action.
 - whatHappens: identify concrete visual or spoken evidence at this timestamp. Explain it in your own words and avoid invented details.
@@ -100,6 +101,15 @@ For each checkpoint:
 - gateCheckDrill: a short practice challenge with an observable success criterion.` }
     }
   }
+}
+
+// Gemini can encode 1:45 as the integer 145 when asked to count seconds.
+// Read clock strings instead and keep the existing seconds-based Worker API.
+function normalizeClock(item: unknown) {
+  if (!item || typeof item !== 'object' || !('startTime' in item || 'endTime' in item)) return item
+  const { startTime, endTime, ...lesson } = item as Record<string, unknown>
+  const seconds = (time: unknown) => typeof time === 'string' && time.includes(':') ? parseTime(time) : null
+  return { ...lesson, startSec: seconds(startTime), endSec: seconds(endTime) }
 }
 
 export class InvalidResult extends Error {}
@@ -125,7 +135,12 @@ export async function runGemini(data: CoachTask, apiKey: string, model: string, 
 
   try {
     const result = JSON.parse(response.output_text)
-    if (result && typeof result === 'object' && !Array.isArray(result)) return result as Record<string, unknown>
+    if (result && typeof result === 'object' && !Array.isArray(result)) {
+      if (data.task === 'video' && Array.isArray(result.checkpoints)) {
+        result.checkpoints = result.checkpoints.map(normalizeClock)
+      }
+      return result as Record<string, unknown>
+    }
   } catch { /* handle malformed JSON below */ }
   throw new InvalidResult()
 }

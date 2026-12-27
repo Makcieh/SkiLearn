@@ -59,8 +59,9 @@ export function transferGates(oldRuns: RunChunk[], runs: RunChunk[]) {
       }))
     const sources = oldRuns.filter(r => r.startSec < run.endSec && r.endSec > run.startSec).map(r => r.source)
     const source = sources.includes('demo') ? 'demo' : sources.includes('gemini') ? 'gemini' : undefined
-    // A rating is evidence about exactly one interval. Never copy it to a different clip.
-    return { ...run, checkpoints, source, difficulty: same?.difficulty, isAnalyzed: checkpoints.length > 0 }
+    // Keep the rating if playback only refined the last second of this run.
+    const rated = same ?? oldRuns.find(r => r.id === run.id && r.startSec === run.startSec && Math.abs(r.endSec - run.endSec) <= 1)
+    return { ...run, checkpoints, source, difficulty: rated?.difficulty, isAnalyzed: checkpoints.length > 0 }
   })
 }
 

@@ -136,6 +136,7 @@ export function Practice({ slope, target, capturing, settings, saveEngine, chart
   const fallbackCard = <Fallback slope={slope} settings={settings} charting={charting}
     existing={topicIndex >= 0} openTopic={() => switchVideo(slope, topicIndex)}/>
   const trail = loading ? <ChartingCard demo={isDemo(settings)}/> : <>
+    {job?.notice && <p role="status" className="glass p-4">{job.notice}</p>}
     {run ? <Trail analysis={analysis} key={run.id} run={run} gate={gate} select={selectGate} save={saveGate} topic={topic}
       coach={() => setDrawer('coach')} chart={() => setDrawer('gate')}/> :
       !unavailable && !fallback && <section className="glass trail">

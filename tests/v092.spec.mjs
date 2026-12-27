@@ -29,7 +29,9 @@ test('Worker accepts only bounded SkiLearn tasks and protects the site key',asyn
     calls.push(input)
     if (calls.length === 4) return Response.json({error:{code:503,message:'Temporarily unavailable'}},{status:503})
     if (calls.length === 3) return Response.json({error:{code:403,message:secret}},{status:403})
-    const text = JSON.stringify({status:'ready'})
+    const text = JSON.stringify(input.input[0].type==='video' ? {checkpoints:[
+      {startTime:'30:45',endTime:'1:00:00'}, {startTime:'30:60',endTime:'3400'},
+    ]} : {status:'ready'})
     return Response.json({id:'test',object:'interaction',status:'completed',model:input.model,
       steps:[{type:'model_output',content:[{type:'text',text}]}]})
   }
@@ -38,7 +40,10 @@ test('Worker accepts only bounded SkiLearn tasks and protects the site key',asyn
     expect(result.status).toBe(200)
     expect(await result.json()).toEqual({status:'ready'})
     expect(result.headers.get('cache-control')).toBe('no-store')
-    await send({task:'video',media,skillTitle:'Drawing'})
+    const video = await send({task:'video',media,skillTitle:'Drawing'})
+    expect((await video.json()).checkpoints).toEqual([
+      {startSec:1845,endSec:3600}, {startSec:null,endSec:null},
+    ])
     expect(calls[1].input[0].processing).toEqual({type:'static',start_offset:'1800s',end_offset:'3600s'})
     expect(calls[1].store).toBe(false)
     const failed = await send(test)
@@ -48,6 +53,8 @@ test('Worker accepts only bounded SkiLearn tasks and protects the site key',asyn
     expect(unavailable.status).toBe(503)
     expect(await unavailable.json()).toEqual({code:'provider_busy'})
     const checkpoints = calls[1].response_format.schema.properties.checkpoints
+    expect(checkpoints.items.properties.startTime.type).toBe('string')
+    expect(checkpoints.items.properties.endTime.type).toBe('string')
     expect(checkpoints).not.toHaveProperty('maxItems')
     expect(checkpoints.items.properties.steps).not.toHaveProperty('maxItems')
   } finally { globalThis.fetch = original }
