@@ -4,9 +4,15 @@ Turn a YouTube tutorial into a practice routine. Loop the part you’re working 
 
 **[Open SkiLearn](https://skilearn.maxxfrio123.workers.dev/)** · [Try a lesson](#try-a-lesson) · [Transfer your progress](#transfer-your-progress) · [Run locally](#run-locally)
 
-**Version 0.9.1** · No sign-up or API key is needed to try it. SkiLearn starts in Demo Mode and saves your work in this browser.
+**Version 0.9.2** · No sign-up or API key is needed to try it. SkiLearn starts in Demo Mode and saves your work in this browser.
 
 [![SkiLearn in the Alto Sunset theme showing progress on the cube, Blender, and origami lessons](docs/slopes.png)](https://skilearn.maxxfrio123.workers.dev/)
+
+## What's new in 0.9.2
+
+- **Built-in AI coach.** Open **Basecamp → Connect built-in coach** to test the hosted connection and enable it. You can also use a personal key or stay in Demo Mode.
+- **Shuffle the sky.** Choose **Shuffle** from Basecamp or the sky menu for a random view on launch and a different view every 15 minutes. **Automatic** still follows local time. Choose one of the four skies for a fixed scene.
+- **Personalize your slope cards.** Open **Cover art** when creating a slope. Auto picks an illustration from your skill title. Choose a specific design or paste a valid YouTube link to unlock **YouTube**. On My Slopes, the picture button on each card lets you change it later. The thumbnail follows the selected video and falls back to a local illustration when unavailable. Previewing or displaying a thumbnail contacts YouTube’s image server. Cover and sky choices are included in backups.
 
 ## Try a lesson
 
@@ -23,7 +29,7 @@ To practice your own skill, select **Chart New Slope**, give it a name, paste a 
 
 Enable [Gemini coaching](#optional-gemini-coaching) before adding a public YouTube video. Once the player reports its duration, SkiLearn asks Gemini to inspect the frames and audio, find when the lesson changes, and explain each segment. Chapters and captions are optional. Each checkpoint explains what happens, why it matters, how to try it, and how to check your work. Review the suggested times and adjust them with **Edit times**.
 
-- **No key yet?** Select **Set up Gemini** inside the trail, turn off Demo Mode, save your key, then select **Analyze video**. You can also choose **Chart checkpoint** to work by hand. Demo Mode keeps the built-in examples and separate topic plans available. It leaves your video trail empty.
+- **No key yet?** Select **Set up Gemini** inside the trail, choose **Connect built-in coach**, then select **Analyze video**. You can also choose **Chart checkpoint** to work by hand. Demo Mode keeps the built-in examples and separate topic plans available. It leaves your video trail empty.
 - **Already have a sample trail from 0.9.0?** Enable Gemini and choose **Upgrade sample trail**. Confirm **Replace checkpoints** to replace the selected run’s steps, timing edits and completion marks when analysis succeeds. Export a backup first if you want a copy. Lodge notes stay in place.
 - **Analysis failed?** Check the link and your settings, then select **Retry analysis**. Your saved trail remains available. **Paste Notes** can also build a separate, untimed topic plan from a transcript.
 
@@ -81,16 +87,24 @@ Saved lessons, cached checkpoints, and Lodge notes are available offline. YouTub
 
 ## Optional Gemini coaching
 
-In **Basecamp → AI Coach Engine**, turn off Demo Mode, enter your own [Gemini API key](https://aistudio.google.com/apikey), and select a model available to your account that supports the Interactions API and your chosen input. Select **Test Connection**, then **Save settings**. The connection test checks a text request. Video access and quota depend on your model, account and the tutorial. With a blank key, SkiLearn uses Demo Mode.
+Choose your preferred mode in **Basecamp → AI Coach Engine**.
+
+| Mode | How it works |
+| --- | --- |
+| Demo Mode | On by default. Try sample lessons and local tools. No Gemini requests are sent. |
+| Built-in coach | **Connect built-in coach** checks Gemini with a short text request and saves the choice after success. Lesson requests pass through the SkiLearn Cloudflare Worker to Google. Everyone using this mode shares a quota. |
+| Personal API key | Expand **Personal API key** and enter a [Gemini key](https://aistudio.google.com/apikey). Choose a model available to your project. Use **Test Connection** and **Save settings**. Requests go directly from your browser to Google. |
+
+A successful connection test confirms text access. Video analysis also needs a supported public video and enough quota. If a connection fails, check the message in Basecamp. You can switch to **Use Demo Mode** at any time.
 
 - Use **I’m Stuck (AI Coach)** for help with the current step. **Re-chart Run** asks for confirmation before replacing existing checkpoints.
-- Your key stays in this browser’s storage and is used for direct requests to Google. Use a trusted device. Clear the key field and save to remove it.
+- Your personal key stays in this browser’s storage and is used for direct requests to Google. Use a trusted device. Clear the key field and save to remove it.
 - Live requests can include the tutorial URL, pasted notes, checkpoint details, or recent chat. **AI Refresh** in Discover can send slope titles and short excerpts from Sparks. Avoid entering sensitive information.
 - YouTube embeds connect to YouTube. Gemini has its own [usage limits and pricing](https://ai.google.dev/gemini-api/docs/pricing). Check your project’s plan before enabling live features.
 
 ## Run locally
 
-SkiLearn is a static React and TypeScript app built with Vite and Tailwind CSS. You’ll need Node.js 22.12+ and npm. No backend or environment file is required.
+SkiLearn uses React, TypeScript, Vite and Tailwind CSS. You’ll need Node.js 22.12+ and npm. Demo Mode and personal keys work with Vite alone. The built-in coach requires the Cloudflare Worker.
 
 ```sh
 git clone https://github.com/Makcieh/SkiLearn.git
@@ -115,11 +129,16 @@ Playwright uses Edge on Windows and Chromium elsewhere. Run `npx playwright inst
 
 ### Deploy to Cloudflare Workers
 
-The hosted app uses [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/). The `wrangler.jsonc` configuration publishes the contents of `dist`. The offline service worker runs in the browser. No server-side code or shared API keys are needed.
+The Worker serves [static assets](https://developers.cloudflare.com/workers/static-assets/) from `dist` and handles **POST /api/coach**. The offline service worker runs in the browser and caches only the app shell.
+
+For a fork, set a unique Worker name and rate limit namespace in `wrangler.jsonc` before deploying. With an authenticated Cloudflare account, run the following commands and enter your server key at Wrangler’s private prompt.
 
 ```sh
 npm run build
 npx wrangler deploy
+npx wrangler secret put GEMINI_API_KEY
 ```
 
-Run these commands with an authenticated Cloudflare account. For a fork, choose a unique Worker name in `wrangler.jsonc` first. Publishing is separate from pushing a Git commit.
+You can also set **GEMINI_API_KEY** as an encrypted Worker secret in Cloudflare. Never commit keys or put them in Vite variables. For local Worker testing, use an ignored `.dev.vars` file and run `npx wrangler dev` after building.
+
+The endpoint is public. It accepts fixed SkiLearn tasks, restricts media to YouTube, limits each clip to 45 minutes and applies [Cloudflare rate limits](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) per client and per location. These limits do not cap billing. Use a dedicated project and check its quota and billing settings before enabling a shared key. Without the secret the built-in coach is unavailable. Personal keys and Demo Mode remain usable.

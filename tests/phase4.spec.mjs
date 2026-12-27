@@ -201,7 +201,7 @@ test('live refresh uses selected context and survives a service error',async ({p
       steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify({suggestions})}]}]}})
   })
   await click(page,'Basecamp')
-  await page.getByRole('switch').uncheck()
+  await page.locator('.personal-coach summary').click()
   await page.getByLabel('Gemini API key').fill('test-only-nonsecret')
   await click(page,'Save settings')
   await expect(page.getByText(/Settings saved/)).toBeVisible()

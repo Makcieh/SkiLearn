@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, Clock3, Flag, MountainSnow, Plus, X, Youtube } from 'lucide-react'
+import { ArrowRight, Clock3, Flag, ImageIcon, MountainSnow, Plus, X, Youtube } from 'lucide-react'
 import { SkiLift, Reminder, type OpenSlope } from './SkiLift'
-import type { AppSettings, DifficultyMode, Slope } from '../types/skilearn'
+import type { AppSettings, Artwork, DifficultyMode, Slope } from '../types/skilearn'
 import { cardTier, duration, makeSlope, practiceDate, progress, videoMode, youtubeId } from '../slopes'
-import { Cover } from './Cover'
-
+import { ArtPicker, Cover, coverVideo } from './Cover'
+import { Drawer } from './PracticeForms'
 import { DifficultyPicker, Tier } from './Difficulty'
 
 function SlopeCard({ slope, open }: { slope: Slope, open: () => void }) {
@@ -48,6 +48,8 @@ export function Slopes({ slopes, open, create, change, settings }: {
   slopes: Slope[], open: OpenSlope, settings: AppSettings, change: (slope: Slope) => void, create: (slope: Slope, notes?: string) => Promise<void>
 }) {
   const [filter, setFilter] = useState<Filter>('Active')
+  const [editing, setEditing] = useState<string>()
+  const edit = slopes.find(s => s.id === editing)
   const [creating, setCreating] = useState(false)
   const visible = slopes.filter(s => filters[filter].includes(s.status))
   return <>
@@ -67,6 +69,8 @@ export function Slopes({ slopes, open, create, change, settings }: {
         <div className="tile-main">
           <SlopeCard slope={s} open={() => open(s)}/>
           <Reminder slope={s} compact/>
+          <button className="edit-art" title="Change cover art" aria-label={'Change cover art for ' + s.title}
+            onClick={() => setEditing(s.id)}><ImageIcon size={18}/></button>
         </div>
         {(s.status === 'hibernated' || s.status === 'retired') && <div className="archive-actions glass">
           <span>{s.status === 'retired' ? 'Retired' : 'Next Season'}</span>
@@ -80,6 +84,11 @@ export function Slopes({ slopes, open, create, change, settings }: {
         <h2>{filter === 'Completed' ? 'No completed slopes yet' : filter === 'Active' ? 'No active slopes' : 'No saved or retired slopes'}</h2>
         <button onClick={() => setFilter('Active')} className="accent">Back to active slopes</button>
       </div>}
+    {edit && <Drawer title="Change cover art" close={() => setEditing(undefined)}>
+      <p className="muted my-4">{coverVideo(edit) ? 'Choose an illustration or use the current video’s thumbnail.' : 'Choose an illustration for this slope.'} Changes save immediately.</p>
+      <ArtPicker expanded title={edit.title} youtubeId={coverVideo(edit)} value={edit.artwork ?? 'auto'}
+        choose={artwork => { change({ ...edit, artwork }); setEditing(undefined) }}/>
+    </Drawer>}
     {creating && <NewSlope close={() => setCreating(false)} save={async (slope, notes) => {
       await create(slope, notes)
       setFilter('Active')
@@ -92,8 +101,12 @@ export function NewSlope({ close, save, draft }: { draft?: { title: string, url:
   const dialog = useRef<HTMLDialogElement>(null)
   const [choice, setChoice] = useState<DifficultyMode>()
   const [error, setError] = useState('')
+  const [skill, setSkill] = useState(draft?.title ?? '')
+  const [cover, setCover] = useState<Artwork>('auto')
   const [urlText, setUrlText] = useState(draft?.url ?? '')
   const video = !!urlText.trim()
+  const idForPreview = youtubeId(urlText) ?? undefined
+  const artwork = !idForPreview && cover === 'thumbnail' ? 'auto' : cover
   const tier = video ? choice ?? 'auto' : choice && choice !== 'auto' ? choice : 'green'
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -114,7 +127,7 @@ export function NewSlope({ close, save, draft }: { draft?: { title: string, url:
     if (url && !id) return setError('Enter a valid YouTube link or use Topic Mode below.')
     setBusy(true)
     try {
-      await save(makeSlope(title, tier, id), id ? undefined : String(form.get('notes') ?? '').trim())
+      await save({ ...makeSlope(title, tier, id), artwork: !id && artwork === 'thumbnail' ? 'auto' : artwork }, id ? undefined : String(form.get('notes') ?? '').trim())
     } catch {
       setBusy(false)
       setError('Couldn’t save this slope. Check browser storage and try again.')
@@ -129,12 +142,13 @@ export function NewSlope({ close, save, draft }: { draft?: { title: string, url:
         <h2 id="new-title">Chart New Slope</h2>
         <button type="button" aria-label="Close" onClick={close} disabled={busy}><X size={22}/></button>
       </div>
-      <label>Skill name<input name="title" defaultValue={draft?.title} required maxLength={100} placeholder="e.g. Watercolor painting"/></label>
+      <label>Skill name<input name="title" value={skill} onChange={e => setSkill(e.target.value)} required maxLength={100} placeholder="e.g. Watercolor painting"/></label>
       <label>YouTube URL <span className="muted font-normal">(optional)</span>
         <input type="text" inputMode="url" name="url" defaultValue={draft?.url} onChange={e => setUrlText(e.target.value)} placeholder="https://youtu.be/…"/>
-        <span className="muted text-sm font-normal mt-2 block">{urlText.trim() ? 'Auto uses Gemini to rate the video during analysis. Without a key, choose a level or leave it unrated.' : 'Leave blank to start in Topic Mode.'}</span>
+        <span className="muted text-sm font-normal mt-2 block">{urlText.trim() ? 'Auto rates the video when your AI coach is connected.' : 'Leave blank to start in Topic Mode.'}</span>
       </label>
       <DifficultyPicker value={tier} choose={setChoice} video={video}/>
+      <ArtPicker title={skill} youtubeId={idForPreview} value={artwork} choose={setCover}/>
       {!urlText.trim() && <details className="topic-notes">
         <summary>Start from notes or a transcript</summary>
         <textarea name="notes" rows={4} maxLength={30000} aria-label="Notes or transcript" placeholder="Paste the steps you’d like to practice…"/>

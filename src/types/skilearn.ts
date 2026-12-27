@@ -1,4 +1,8 @@
+export const artworkOptions = ['auto','thumbnail','flag','chess','coffee','design','code','camera','camp','cube','crane','blender'] as const
+export type Artwork = typeof artworkOptions[number]
+
 export interface Slope {
+  artwork?: Artwork
   id: string
   title: string
   tier: 'green' | 'blue' | 'diamond'
@@ -69,7 +73,8 @@ export interface LodgeNote {
 }
 
 export interface AppSettings {
-  skyTheme: 'auto' | 'dawn' | 'day' | 'sunset' | 'aurora'
+  hostedCoach?: boolean
+  skyTheme: 'auto' | 'shuffle' | 'dawn' | 'day' | 'sunset' | 'aurora'
   geminiApiKey: string
   geminiModel: string
   demoMode: boolean

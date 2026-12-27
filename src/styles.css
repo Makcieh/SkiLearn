@@ -249,3 +249,20 @@ form input::placeholder { color: #a3aec5 }
   .tier-buttons.video-levels label { padding-inline: 3px; gap: 3px }
   .video-levels .inline-flex { gap: 5px }
 }
+
+
+img.cover-art { object-fit: cover }
+.edit-art {
+  position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; background: #0a183bcc; border: 1px solid #ffffff5c
+}
+.edit-art:hover { background: #223756 }
+.art-picker summary { list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: center; font-size: 14px }
+.art-picker summary b { margin-left: auto; font-size: 13px; color: var(--accent) }
+.art-picker summary b::after { content: '⌄'; margin-left: 6px }
+.art-picker summary span, .art-options span { display: block; aspect-ratio: 1.82; overflow: hidden; border-radius: 8px }
+.art-picker summary span { width: 76px }
+.art-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; margin-top: 14px }
+.art-options button { min-width: 0; padding: 4px 4px 7px; font-size: 12px; font-weight: 650; border-radius: 12px; border: var(--line) }
+.art-options span { margin-bottom: 5px }
+.art-options button[aria-pressed=true] { background: #ffaa3315; color: var(--accent); border-color: var(--accent) }

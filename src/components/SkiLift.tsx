@@ -122,7 +122,8 @@ export function LiftSettings({ slopes, test }: { slopes: Slope[], test: (s: Slop
   const demo = ['crane','cube','blender'].map(id => slopes.find(s => s.id === id && s.status === 'active'))
     .find(s => s?.videos.some(v => v.runs.some(r => !r.isAnalyzed || r.checkpoints.some(g => !g.completed))))
   return <section className="glass panel lift-settings">
-    <h2>Three-week Ski Lift</h2>
+    <h2>Practice reminders</h2>
+    <p className="muted">After three weeks away, a Ski Lift card offers a warm-up on My Slopes. Use the calendar icon on a slope to download a reminder.</p>
     <p className="muted">{demo ? 'For a preview, set the last practice date of “' + demo.title + '” to 22 days ago.' :
       'Wake an unfinished demo slope to preview the reminder.'}</p>
     <button className="secondary" disabled={!demo} onClick={() => demo && test({

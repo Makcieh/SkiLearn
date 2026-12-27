@@ -64,6 +64,6 @@ export function demoLibrary(): Library {
       { id: 'coffee', type: 'spark', content: 'Try pouring a little heart in my morning latte.', createdAt: ago(2) },
       { id: 'cabin', type: 'spark', content: 'Model a tiny snow-covered cabin in Blender.', slopeId: blender.id, createdAt: ago(3) },
     ],
-    settings: { skyTheme: 'auto', geminiApiKey: '', geminiModel: 'gemini-4-hydrogen', demoMode: true, inactivityDays: 21 },
+    settings: { skyTheme: 'auto', geminiApiKey: '', geminiModel: 'gemini-3.8-flash', demoMode: true, inactivityDays: 21 },
   }
 }

@@ -128,7 +128,7 @@ export function Practice({ slope, target, capturing, settings, saveEngine, chart
   const analysis = showAnalysis && <div className="video-analysis">
     {job?.error && <p role="alert">{job.error}</p>}
     {sample && <p>This saved sample was built without watching the video. You can replace it with a lesson based on this tutorial.</p>}
-    {demo ? <p>Turn off Demo Mode and add a Gemini key to find and explain each step, even without chapters. You can also chart by hand.</p> :
+    {demo ? <p>Connect the built-in coach to find and explain each step, even without chapters. You can also chart by hand.</p> :
       !job?.error && !sample && <p>Gemini can find the key moments in this video and explain each one. No chapters needed.</p>}
     <button className="primary" onClick={analyze}>{demo ? 'Set up Gemini' : job?.error ? 'Retry analysis' : sample ? 'Upgrade sample trail' : 'Analyze video'}</button>
   </div>
@@ -208,7 +208,7 @@ export function Practice({ slope, target, capturing, settings, saveEngine, chart
         choose={difficultyMode => change(updateVideo(slope, { ...video, difficultyMode }))}/>}
       {drawer === 'settings' && <CoachSettings settings={settings} save={async patch => {
         await saveEngine(patch)
-        if (!patch.demoMode && patch.geminiApiKey) close()
+        if (!patch.demoMode && (patch.hostedCoach || patch.geminiApiKey)) close()
       }}/>}
       {drawer === 'video' && <VideoForm videos={slope.videos} add={add}/>}
       {drawer === 'chapters' && <ChapterForm video={video} apply={updated => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Compass, House, LaptopMinimalCheck, Map as MapIcon, MountainSnow, TentTree } from 'lucide-react'
+import { Check, ChevronDown, CloudSun, Compass, House, LaptopMinimalCheck, Map as MapIcon, MountainSnow, TentTree } from 'lucide-react'
 import type { Library, LodgeNote, PracticeTarget, Slope } from './types/skilearn'
-import { skies, useSky, type Theme } from './sky'
+import { skies, useSky, type Sky, type Theme } from './sky'
 import { storageService } from './services/storageService'
 import { version } from '../package.json'
 import { Onboarding } from './components/Onboarding'
@@ -52,7 +52,7 @@ function SkyOptions({ selected, choose }: PickerProps) {
   </div>
 }
 
-function SkyButton({ resolved, selected, choose }: PickerProps & { resolved: Exclude<Theme, 'auto'> }) {
+function SkyButton({ resolved, selected, choose }: PickerProps & { resolved: Sky }) {
   const { icon: Icon, label } = skies[resolved]
   return <>
     <button className="sky-button" popoverTarget="sky-picker" aria-label={'Sky theme, '+ label}>
@@ -191,6 +191,12 @@ export default function App() {
               <button className="secondary" onClick={() => setTour('replay')}><MapIcon size={17}/>Replay tour</button>
             </div>
             <div className="camp-grid">
+            <CoachSettings key={revision} settings={library.settings} save={saveEngine}/>
+            <section className="glass panel skies-panel">
+              <h2><CloudSun size={24}/>Sky theme</h2>
+              <p className="muted">Automatic follows local time. Shuffle picks a new sky every 15 minutes. Choose a scene to keep it all day.</p>
+              <SkyOptions selected={selected} choose={choose}/>
+            </section>
             <BackupPanel library={library} pending={Object.values(charting.jobs).some(job => job.loading)}
               backedUp={lastBackupAt => setLibrary(prev => prev && { ...prev, settings: { ...prev.settings, lastBackupAt } })}
               restored={data => {
@@ -200,13 +206,7 @@ export default function App() {
                 setRevision(n => n + 1)
                 setWarning('')
               }}/>
-            <CoachSettings key={revision} settings={library.settings} save={saveEngine}/>
             <LiftSettings slopes={library.slopes} test={s => { change(s); navigate('Slopes') }}/>
-            <section className="glass panel">
-              <h2>Sky theme</h2>
-              <p className="muted mt-1 mb-5">Automatic follows the time of day on this device.</p>
-              <SkyOptions selected={selected} choose={choose}/>
-            </section>
             </div>
             <p className="camp-version">SkiLearn v{version}</p>
           </> : tab === 'Lodge' ?

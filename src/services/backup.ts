@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { artworkOptions } from '../types/skilearn'
 import type { Checkpoint, Library, LodgeNote, Slope } from '../types/skilearn'
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/)
@@ -35,6 +36,7 @@ const video = z.strictObject({
     (v.runs.at(-1)?.endSec ?? 0) === v.durationSec
 })
 const slope = z.strictObject({
+  artwork: z.enum(artworkOptions).optional(),
   id, title: label, ...changes, lastPracticedAt: date, reminderRestartedAt: date.optional(),
   tier, status: z.enum(['active','hibernated','retired','completed']),
   activeVideoIndex: seconds, videos: z.array(video).refine(unique),
@@ -44,7 +46,8 @@ const note = z.strictObject({
   slopeId: id.optional(), videoId: id.optional(), timestampSec: seconds.optional(),
 })
 const preferences = z.strictObject({
-  skyTheme: z.enum(['auto','day','dawn','sunset','aurora']), demoMode: z.boolean(),
+  hostedCoach: z.boolean().optional(),
+  skyTheme: z.enum(['auto','shuffle','day','dawn','sunset','aurora']), demoMode: z.boolean(),
   inactivityDays: z.int().positive(), geminiModel: z.string().regex(/^[a-zA-Z0-9._:-]+$/),
   lastBackupAt: date.optional(),
 })
@@ -72,9 +75,9 @@ export function parseBackup(text: string): Backup {
 
 export function downloadBackup({ slopes, notes, settings }: Library) {
   const exportedAt = new Date().toISOString()
-  const { skyTheme, demoMode, inactivityDays, geminiModel } = settings
+  const { skyTheme, hostedCoach, demoMode, inactivityDays, geminiModel } = settings
   const data: Backup = { version: 1, exportedAt, slopes, notes,
-    settings: { skyTheme, demoMode, inactivityDays, geminiModel, lastBackupAt: exportedAt } }
+    settings: { skyTheme, hostedCoach, demoMode, inactivityDays, geminiModel, lastBackupAt: exportedAt } }
   const json = JSON.stringify(data, null, 2)
   // Validate the serialized form too, so every download can be read back.
   parseBackup(json)

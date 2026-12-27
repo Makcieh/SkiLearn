@@ -50,6 +50,7 @@ test('private profile restores notes, cached checkpoints, settings and progress 
   await click(page,'Basecamp')
   await click(page,'Aurora Night')
   await expect(page.locator('.sky-button')).toHaveText('Aurora Night')
+  await page.locator('.personal-coach summary').click()
   await page.getByLabel('Gemini API key').fill('NEVER_INCLUDE_THIS_TEST_VALUE')
   await click(page,'Save settings')
   await expect(page.getByText(/Settings saved/)).toBeVisible()
@@ -168,6 +169,7 @@ test('guarded reset and repeated merge keep missing data, newest edits and local
 
 test('two-week backup reminder and protected local key', async ({page})=>{
   await click(page,'Basecamp')
+  await page.locator('.personal-coach summary').click()
   await page.getByLabel('Gemini API key').fill('local-key-fixture')
   await click(page,'Save settings')
   await expect(page.getByText(/Settings saved/)).toBeVisible()
