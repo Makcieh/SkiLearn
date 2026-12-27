@@ -68,6 +68,7 @@ export interface LodgeNote {
   slopeId?: string
   videoId?: string
   timestampSec?: number
+  archivedVideo?: { youtubeId: string, title: string }
   createdAt: string
   updatedAt?: string
 }

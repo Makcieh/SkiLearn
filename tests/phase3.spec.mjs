@@ -278,7 +278,7 @@ test('quota error, notes fallback, invalid responses and no progress loss', asyn
   result = '{bad json'
   await click(page,'Re-chart Run')
   await click(page,'Replace checkpoints')
-  await expect(page.getByRole('alert')).toContainText('invalid timestamps')
+  await expect(page.getByRole('alert')).toContainText('incomplete response')
   await expect(page.getByText('Completed · Undo')).toBeVisible()
   await click(page,'Use local demo')
   await expect(page.locator('.recommendations a')).toHaveCount(3)

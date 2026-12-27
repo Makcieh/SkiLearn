@@ -266,3 +266,11 @@ img.cover-art { object-fit: cover }
 .art-options button { min-width: 0; padding: 4px 4px 7px; font-size: 12px; font-weight: 650; border-radius: 12px; border: var(--line) }
 .art-options span { margin-bottom: 5px }
 .art-options button[aria-pressed=true] { background: #ffaa3315; color: var(--accent); border-color: var(--accent) }
+
+
+.delete-card { right: 56px }
+.delete-card:hover, .practice-actions .remove-link:hover { background: #6e2f43; color: #ffe6dd }
+.practice-actions { display: flex; justify-content: space-between; align-items: center; gap: 6px }
+.practice-actions .remove-link { padding: 6px 10px; color: #ffdfd7; background: #271c38a6; font-size: 13px }
+.delete-slope { overflow-wrap: anywhere }
+.delete-slope strong { color: var(--accent) }

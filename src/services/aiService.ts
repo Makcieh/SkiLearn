@@ -12,6 +12,7 @@ export const isDemo = (settings: AppSettings) => settings.demoMode || (!settings
 const pause = () => new Promise(resolve => setTimeout(resolve, 720))
 class NoLesson extends Error {}
 class InvalidDifficulty extends Error {}
+class InvalidTiming extends Error {}
 function parseDifficulty(value: unknown): Difficulty {
   const { tier, reason } = record(value)
   if (tier === 'unrated') throw new NoLesson()
@@ -45,11 +46,15 @@ function validateSteps(data: unknown, bounds?: Range): Checkpoint[] {
   let previous = bounds?.startSec ?? 0
   return data.map((item, i) => {
     const raw = record(item)
-    const startSec = bounds ? raw.startSec : i
-    const endSec = bounds ? raw.endSec : i + 1
-    if (typeof startSec !== 'number' || typeof endSec !== 'number' ||
-        !Number.isSafeInteger(startSec) || !Number.isSafeInteger(endSec) ||
-        startSec < previous || endSec <= startSec || (bounds && endSec > bounds.endSec)) throw new InvalidResult()
+    const start = bounds ? raw.startSec : i
+    const end = bounds ? raw.endSec : i + 1
+    if (typeof start !== 'number' || typeof end !== 'number' ||
+        !Number.isSafeInteger(start) || !Number.isSafeInteger(end)) throw new InvalidTiming()
+    // YouTube floors the duration, while Gemini can round up or include
+    // the shared second between adjacent intervals. Trim only that second.
+    const startSec = start === previous - 1 && start >= 0 ? previous : start
+    const endSec = bounds && end === bounds.endSec + 1 ? bounds.endSec : end
+    if (startSec < previous || endSec <= startSec || (bounds && endSec > bounds.endSec)) throw new InvalidTiming()
     previous = endSec
     return {
       id: localId(), title: textField(raw.title, 180), startSec, endSec, completed: false,
@@ -64,7 +69,8 @@ export function aiError(error: unknown) {
   if (error instanceof CoachError) return error.message
   if (error instanceof InvalidDifficulty) return 'Gemini returned an invalid difficulty rating. Your saved work is unchanged.'
   if (error instanceof NoLesson) return 'Gemini couldn’t identify a lesson in this section. Try another run or add a checkpoint manually.'
-  if (error instanceof InvalidResult) return 'The response had missing steps or invalid timestamps. Your saved work is unchanged.'
+  if (error instanceof InvalidTiming) return 'Gemini returned invalid timestamps for this section. Retry analysis or chart a checkpoint manually. Your saved work is unchanged.'
+  if (error instanceof InvalidResult) return 'Gemini returned an incomplete response or missing steps. Your saved work is unchanged.'
   const reason = error as { status?: number, statusCode?: number, message?: string }
   const status = reason?.statusCode ?? reason?.status
   if (status === 429 || /quota|resource.exhausted/i.test(reason?.message ?? '')) return 'Gemini’s request limit was reached. Try again later.'

@@ -35,6 +35,10 @@ Enable [Gemini coaching](#optional-gemini-coaching) before adding a public YouTu
 
 Successful analysis is stored locally with the run. Reopening it uses that saved trail. **Re-chart Run** requests a new analysis after confirmation.
 
+### Delete a slope
+
+Use the trash icon on a card in **My Slopes** or **Delete slope** in the practice view. Confirm the title before deleting. This permanently removes that slope’s videos, checkpoints and progress from this browser. Linked Sparks move to the Lodge’s **Idea Inbox**. Timestamp notes stay searchable there and open the original video on YouTube at the saved second. Export a backup first if you might want the full slope again.
+
 ## Find your way around
 
 | Tab | What you can do |

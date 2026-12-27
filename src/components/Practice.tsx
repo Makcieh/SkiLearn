@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, ListVideo, MountainSnow, Plus, Trophy, Youtube } from 'lucide-react'
+import { ArrowLeft, Check, ListVideo, MountainSnow, Plus, Trash2, Trophy, Youtube } from 'lucide-react'
 import type { AppSettings, Checkpoint, LodgeNote, PracticeTarget, RunChunk, Slope, VideoSource } from '../types/skilearn'
 import { measureVideo, putGate, updateVideo } from '../practice'
 import { duration, progress } from '../slopes'
@@ -22,6 +22,7 @@ interface Props {
   settings: AppSettings
   saveEngine: (patch: Engine) => Promise<void>
   charting: Charting
+  requestDelete: (id: string) => void
   back: () => void
   change: (slope: Slope) => void
   saveNote: (note: LodgeNote) => Promise<void>
@@ -32,7 +33,7 @@ const drawers = {
   recap: '1-Minute Warm-Up Recap', rechart: 'Re-chart Run', gate: 'Chart checkpoint', coach: 'I’m Stuck (AI Coach)',
 }
 
-export function Practice({ slope, target, capturing, settings, saveEngine, charting, back, change, saveNote }: Props) {
+export function Practice({ slope, target, capturing, settings, saveEngine, charting, back, change, saveNote, requestDelete }: Props) {
   const [drawer, setDrawer] = useState<keyof typeof drawers>()
   const video = slope.videos[slope.activeVideoIndex]
   const second = target?.second
@@ -154,7 +155,10 @@ export function Practice({ slope, target, capturing, settings, saveEngine, chart
     </div>
   </>
   return <div className="practice">
-    <button onClick={back} className="back-link"><ArrowLeft size={17}/>My Slopes</button>
+    <div className="practice-actions">
+      <button onClick={back} className="back-link"><ArrowLeft size={17}/>My Slopes</button>
+      <button className="back-link remove-link" onClick={() => requestDelete(slope.id)}><Trash2 size={16}/>Delete slope</button>
+    </div>
     <div className="practice-title">
       <h1>{slope.title}</h1>
       {!video || topic ? <div className="practice-tier"><Tier tier={slope.tier}/></div> :

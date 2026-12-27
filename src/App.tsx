@@ -6,6 +6,7 @@ import { storageService } from './services/storageService'
 import { version } from '../package.json'
 import { Onboarding } from './components/Onboarding'
 import { Landscape } from './components/Landscape'
+import { DeleteSlope } from './components/DeleteSlope'
 import { Slopes } from './components/Slopes'
 import { Practice } from './components/Practice'
 import { Lodge, NoteDialog, SparkButton } from './components/Lodge'
@@ -78,6 +79,8 @@ export default function App() {
   const practice = library?.slopes.find(s => s.id === practiceLocation?.id)
   const [revision, setRevision] = useState(0)
   const [tour, setTour] = useState<'welcome' | 'replay'>()
+  const [deleteId, setDeleteId] = useState<string>()
+  const deleting = library?.slopes.find(s => s.id === deleteId)
   const [capture, setCapture] = useState(false)
   const [feedback, setFeedback] = useState('')
   useEffect(() => {
@@ -133,7 +136,27 @@ export default function App() {
     }
   }
 
+  async function deleteSlope(id: string) {
+    const original = current.current.get(id)
+    // Stop pending video and topic jobs from applying after confirmation.
+    current.current.delete(id)
+    try {
+      const changed = await storageService.deleteSlope(id)
+      setLibrary(prev => prev && {
+        ...prev, slopes: prev.slopes.filter(s => s.id !== id),
+        notes: prev.notes.map(note => changed.get(note.id) ?? note),
+      })
+      if (practiceLocation?.id === id) navigate('Slopes')
+      setDeleteId(undefined)
+      setFeedback('Slope deleted')
+    } catch (err) {
+      if (original) current.current.set(id, original)
+      throw err
+    }
+  }
+
   function change(updated: Slope) {
+    if (!current.current.has(updated.id)) return
     const slope = { ...updated, updatedAt: new Date().toISOString() }
     current.current.set(slope.id, slope)
     setLibrary(prev => prev && { ...prev, slopes: prev.slopes.map(s => s.id === slope.id ? slope : s) })
@@ -165,7 +188,7 @@ export default function App() {
   }
 
   async function create(slope: Slope, notes?: string, queries?: string[]) {
-    await storageService.saveSlope(slope)
+    await storageService.saveSlope(slope, true)
     current.current.set(slope.id, slope)
     setLibrary(prev => prev && { ...prev, slopes: [slope, ...prev.slopes] })
     open(slope)
@@ -183,8 +206,8 @@ export default function App() {
       <main className={practice ? 'practice-page' : undefined}>
         <header><SkyButton resolved={sky} selected={selected} choose={choose}/></header>
         {warning && <p role="alert">{warning}</p>}
-        {practice ? <Practice saveEngine={saveEngine} key={practice.id} slope={practice} capturing={capture} target={practiceLocation?.target} settings={library.settings} charting={charting} change={change} saveNote={saveNote} back={() => navigate('Slopes')}/> :
-          tab === 'Slopes' ? <Slopes slopes={library.slopes} settings={library.settings} open={open} create={create} change={change}/> :
+        {practice ? <Practice requestDelete={setDeleteId} saveEngine={saveEngine} key={practice.id} slope={practice} capturing={capture} target={practiceLocation?.target} settings={library.settings} charting={charting} change={change} saveNote={saveNote} back={() => navigate('Slopes')}/> :
+          tab === 'Slopes' ? <Slopes requestDelete={setDeleteId} slopes={library.slopes} settings={library.settings} open={open} create={create} change={change}/> :
           tab === 'Basecamp' ? <>
             <div className="camp-heading">
               <h1>Basecamp</h1>
@@ -214,6 +237,7 @@ export default function App() {
               jump={(slope, videoId, second) => open(slope, { videoId, second })}/> :
             <Discover library={library} create={create}/>}
       </main>
+      {deleting && <DeleteSlope slope={deleting} remove={() => deleteSlope(deleting.id)} close={() => setDeleteId(undefined)}/>}
       {tour && <Onboarding replay={tour === 'replay'} close={closeTour}/>}
       <SparkButton capture={() => setCapture(true)}/>
       {capture && <NoteDialog slopes={library.slopes} defaultSlope={practice?.id}

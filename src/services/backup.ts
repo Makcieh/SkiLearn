@@ -43,6 +43,7 @@ const slope = z.strictObject({
 }).refine(s => s.activeVideoIndex < Math.max(1, s.videos.length))
 const note = z.strictObject({
   id, type: z.enum(['spark','timestamp']), content: label, ...changes,
+  archivedVideo: z.strictObject({ youtubeId: z.string().regex(/^[\w-]{11}$/), title: label }).optional(),
   slopeId: id.optional(), videoId: id.optional(), timestampSec: seconds.optional(),
 })
 const preferences = z.strictObject({
@@ -55,6 +56,7 @@ const preferences = z.strictObject({
 function linked({ slopes, notes }: Pick<Library, 'slopes' | 'notes'>) {
   const sources = new Map(slopes.map(s => [s.id, s.videos]))
   return notes.every(n => {
+    if (n.archivedVideo) return n.type === 'timestamp' && !n.slopeId && !n.videoId && n.timestampSec !== undefined
     if (n.slopeId && !sources.has(n.slopeId)) return false
     if (n.type === 'spark') return n.videoId === undefined && n.timestampSec === undefined
     return n.slopeId && n.timestampSec !== undefined &&

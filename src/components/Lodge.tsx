@@ -69,7 +69,7 @@ export function NoteDialog({ slopes, note, deleting, save, remove, close, defaul
       </> : <>
         <textarea aria-label="Note content" required maxLength={4000} rows={5}
           placeholder="An idea, a reflection, or a YouTube link…" value={content} onChange={e => setContent(e.target.value)}/>
-        {note?.type === 'timestamp' ? <p className="muted">Linked to {duration(note.timestampSec!)} · {slopes.find(s => s.id === note.slopeId)?.title}</p> :
+        {note?.type === 'timestamp' ? <p className="muted">Linked to {duration(note.timestampSec!)} · {slopes.find(s => s.id === note.slopeId)?.title ?? note.archivedVideo?.title}</p> :
           <label>Link to a slope
             <select name="slope" defaultValue={note?.slopeId ?? defaultSlope ?? ''}>
               <option value="">Idea Inbox</option>
@@ -113,7 +113,7 @@ export function Lodge({ library, save, remove, jump, create }: NoteActions & {
     if (scope && scope !== (note.slopeId ?? 'inbox')) return false
     const slope = note.slopeId ? slopes.get(note.slopeId) : undefined
     const video = slope?.videos.find(v => v.id === note.videoId)
-    return [note.content, slope?.title, video?.title].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+    return [note.content, slope?.title, video?.title, note.archivedVideo?.title].join(' ').toLowerCase().includes(query.trim().toLowerCase())
   })
 
   return <div className="lodge">
@@ -147,7 +147,10 @@ export function Lodge({ library, save, remove, jump, create }: NoteActions & {
             <button className="stamp-link" onClick={() => jump(slope, video.id, note.timestampSec!)}>
               <Play size={14} fill="currentColor"/>{duration(note.timestampSec)} · {slope.title}
               {video.title !== slope.title ? ' · ' + video.title : ''}
-            </button> : <small>{slope?.title ?? 'Idea Inbox'}</small>}
+            </button> : note.archivedVideo && note.timestampSec !== undefined ?
+            <a className="stamp-link" href={`https://www.youtube.com/watch?v=${note.archivedVideo.youtubeId}&t=${note.timestampSec}s`} target="_blank" rel="noreferrer">
+              <Play size={14}/>{duration(note.timestampSec)} · {note.archivedVideo.title} · YouTube ↗
+            </a> : <small>{slope?.title ?? 'Idea Inbox'}</small>}
           <div className="note-actions">
             {!timestamp && <button className="promote" onClick={() => setAction({ note, type: 'promote' })}>
               Turn into Slope <ArrowRight size={16}/>

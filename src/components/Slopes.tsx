@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, Clock3, Flag, ImageIcon, MountainSnow, Plus, X, Youtube } from 'lucide-react'
+import { ArrowRight, Clock3, Flag, ImageIcon, MountainSnow, Plus, Trash2, X, Youtube } from 'lucide-react'
 import { SkiLift, Reminder, type OpenSlope } from './SkiLift'
 import type { AppSettings, Artwork, DifficultyMode, Slope } from '../types/skilearn'
 import { cardTier, duration, makeSlope, practiceDate, progress, videoMode, youtubeId } from '../slopes'
@@ -44,7 +44,8 @@ const filters = {
 }
 type Filter = keyof typeof filters
 
-export function Slopes({ slopes, open, create, change, settings }: {
+export function Slopes({ slopes, open, create, change, settings, requestDelete }: {
+  requestDelete: (id: string) => void
   slopes: Slope[], open: OpenSlope, settings: AppSettings, change: (slope: Slope) => void, create: (slope: Slope, notes?: string) => Promise<void>
 }) {
   const [filter, setFilter] = useState<Filter>('Active')
@@ -69,6 +70,8 @@ export function Slopes({ slopes, open, create, change, settings }: {
         <div className="tile-main">
           <SlopeCard slope={s} open={() => open(s)}/>
           <Reminder slope={s} compact/>
+          <button className="edit-art delete-card" title="Delete slope" aria-label={'Delete slope ' + s.title}
+            onClick={() => requestDelete(s.id)}><Trash2 size={17}/></button>
           <button className="edit-art" title="Change cover art" aria-label={'Change cover art for ' + s.title}
             onClick={() => setEditing(s.id)}><ImageIcon size={18}/></button>
         </div>

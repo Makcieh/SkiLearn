@@ -113,10 +113,52 @@ export const storageService = {
     query.onsuccess = () => store.put({ ...query.result, lastBackupAt }, 'app')
     await committed(tx)
   },
-  async saveSlope(slope: Slope) {
+  async deleteSlope(id: string) {
+    const db = await open()
+    const tx = db.transaction(['slopes','notes'], 'readwrite')
+    const slopes = tx.objectStore('slopes')
+    const notes = tx.objectStore('notes')
+    const lookup = slopes.get(id)
+    const changed = new Map<string, LodgeNote>()
+    const updatedAt = new Date().toISOString()
+    lookup.onsuccess = () => {
+      const slope: Slope | undefined = lookup.result
+      if (!slope) return
+      const cursor = notes.openCursor()
+      cursor.onsuccess = () => {
+        const entry = cursor.result
+        if (!entry) return
+        const note: LodgeNote = entry.value
+        if (note.slopeId === id) {
+          const video = slope.videos.find(v => v.id === note.videoId)
+          const saved = { ...note, updatedAt, slopeId: undefined, videoId: undefined }
+          if (note.type === 'timestamp') {
+            if (!video?.youtubeId) { tx.abort(); return }
+            saved.archivedVideo = { youtubeId: video.youtubeId, title: slope.title }
+          }
+          entry.update(saved)
+          changed.set(saved.id, saved)
+        }
+        entry.continue()
+      }
+      slopes.delete(id)
+    }
+    await committed(tx)
+    return changed
+  },
+  async saveSlope(slope: Slope, creating = false) {
     const db = await open()
     const tx = db.transaction('slopes', 'readwrite')
-    tx.objectStore('slopes').put(slope)
+    const store = tx.objectStore('slopes')
+    if (creating) store.add(slope)
+    else {
+      // A late player or AI update from another tab must not recreate a deleted slope.
+      const found = store.getKey(slope.id)
+      found.onsuccess = () => {
+        if (found.result !== undefined) store.put(slope)
+        else tx.abort()
+      }
+    }
     await committed(tx)
   },
   async saveNote(note: LodgeNote) {
