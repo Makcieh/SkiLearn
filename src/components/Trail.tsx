@@ -4,8 +4,8 @@ import { duration } from '../slopes'
 import type { Checkpoint, RunChunk } from '../types/skilearn'
 import { GateForm } from './PracticeForms'
 
-export function Trail({ run, gate, select, save, chart, coach, topic }: {
-  topic: boolean, run: RunChunk, gate?: Checkpoint, select: (gate: Checkpoint) => void,
+export function Trail({ run, gate, select, save, chart, coach, topic, analysis }: {
+  analysis?: React.ReactNode, topic: boolean, run: RunChunk, gate?: Checkpoint, select: (gate: Checkpoint) => void,
   save: (gate: Checkpoint, practiced?: boolean) => void, chart: () => void, coach: () => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -13,16 +13,12 @@ export function Trail({ run, gate, select, save, chart, coach, topic }: {
   return <section className="trail glass">
     <div className="flex justify-between items-center gap-2">
       <h2>Checkpoint Trail</h2>
-      <span className="accent font-bold text-sm">{done} / {run.checkpoints.length}</span>
+      {gate && <span className="accent font-bold text-sm">{done} / {run.checkpoints.length}</span>}
     </div>
     {run.source && <p className="source-label">{run.source === 'demo' ? 'Demo · Sample checkpoints' : 'Charted with Gemini'}</p>}
-    <div className="progress"><div style={{ width: (done / (run.checkpoints.length || 1)) * 100 + '%' }}/></div>
-    {!gate && <div className="empty-run">
-      <FlagTriangleRight size={32}/>
-      <h3>{run.label}</h3>
-      <p>{duration(run.startSec)} – {duration(run.endSec)}</p>
-      <p>Chart your first checkpoint to start looping this run.</p>
-    </div>}
+    {!run.source && /^(cube|blender|crane)-run-0$/.test(run.id) && <p className="source-label">Sample lesson · Illustrative timing</p>}
+    {analysis}
+    {gate && <div className="progress"><div style={{ width: (done / (run.checkpoints.length || 1)) * 100 + '%' }}/></div>}
     <ol>
       {run.checkpoints.map((item, index) => {
         const active = gate?.id === item.id
@@ -45,7 +41,9 @@ export function Trail({ run, gate, select, save, chart, coach, topic }: {
                 select(next)
                 setEditing(false)
               }}/> : <button className="edit-time" onClick={() => setEditing(true)}><Pencil size={13}/> Edit times</button>)}
-              <p>{item.instructions}</p>
+              {item.whatHappens && <div><h3>What happens</h3><p>{item.whatHappens}</p></div>}
+              {item.whyItMatters && <div><h3>Why it matters</h3><p>{item.whyItMatters}</p></div>}
+              <div>{item.whatHappens && <h3>Try it step by step</h3>}<p>{item.instructions}</p></div>
               {item.keyMoves && <span className="moves">{item.keyMoves}</span>}
               {item.gateCheckDrill && <div className="drill">
                 <strong><Target size={15}/> Mini Gate Check</strong>

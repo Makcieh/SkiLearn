@@ -29,9 +29,13 @@ export function demoLibrary(): Library {
   }
 
   const cube = example('cube', 'Solve a 3x3 Rubik’s Cube', 'green', '7Ron6MN45LY', 760, 0, [
-    gate('Build the white cross', 0, 134,
-      'Place the four white edges around the yellow center. Match each edge’s side color to its center, then turn that face twice.',
-      'Match, then turn 180°', 'Check all four side colors before moving on.', ago(1)),
+    {
+      ...gate('Build the white cross', 0, 134,
+        '1. Place four white edges around the yellow center.\n2. Rotate the top layer until one edge matches its side center.\n3. Turn that side twice and repeat for the other edges.',
+        'Match, then turn 180°', 'Check all four side colors before moving on.', ago(1)),
+      whatHappens: 'The four white edge pieces form a daisy around the yellow center. Each petal moves to the white face with a half turn.',
+      whyItMatters: 'A white cross can look finished from above while its edges sit on the wrong sides. Matching the second color first puts each edge between its two centers.',
+    },
     gate('Seat the white corners', 134, 310,
       'Hold white on the bottom. Find a white corner and position it above the slot between its other two colors. Repeat the right-hand move until it drops into place.',
       'R U R′ U′', 'Rebuild one corner without disturbing the cross.', ago(0)),

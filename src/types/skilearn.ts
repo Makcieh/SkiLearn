@@ -39,6 +39,8 @@ export interface Checkpoint {
   title: string
   startSec: number
   endSec: number
+  whatHappens?: string
+  whyItMatters?: string
   instructions: string
   keyMoves?: string
   gateCheckDrill?: string

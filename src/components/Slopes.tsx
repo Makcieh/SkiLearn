@@ -139,7 +139,7 @@ export function NewSlope({ close, save, draft }: { draft?: { title: string, url:
       </fieldset>
       <label>YouTube URL <span className="muted font-normal">(optional)</span>
         <input type="text" inputMode="url" name="url" defaultValue={draft?.url} onChange={e => setUrlText(e.target.value)} placeholder="https://youtu.be/…"/>
-        <span className="muted text-sm font-normal mt-2 block">Leave blank to start in Topic Mode.</span>
+        <span className="muted text-sm font-normal mt-2 block">{urlText.trim() ? 'Gemini analyzes public videos when enabled. You can also add checkpoints by hand.' : 'Leave blank to start in Topic Mode.'}</span>
       </label>
       {!urlText.trim() && <details className="topic-notes">
         <summary>Start from notes or a transcript</summary>

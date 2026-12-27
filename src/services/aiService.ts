@@ -17,7 +17,23 @@ const object = (properties: Record<string, unknown>) => ({
 const step = { title: string, instructions: string, keyMoves: string, gateCheckDrill: string }
 const list = (items: unknown, minItems = 4, maxItems = 8) => ({ type: 'array', items, minItems, maxItems })
 const topicSchema = object({ checkpoints: list(object(step)), queries: list(string, 3, 3) })
-const videoSchema = object({ checkpoints: list(object({ ...step, startSec: integer, endSec: integer })) })
+// An empty list lets the model report a clip without teachable content.
+const maxVideoSteps = 24
+const videoSchema = object({ checkpoints: list(object({
+  title: string, startSec: integer, endSec: integer, whatHappens: string, whyItMatters: string,
+  steps: list(string, 1, 5), keyMoves: string, gateCheckDrill: string,
+}), 0, maxVideoSteps) })
+
+class NoLesson extends Error {}
+function videoLesson(raw: Record<string, unknown>) {
+  const { steps } = raw
+  if (!Array.isArray(steps) || !steps.length || steps.length > 5) throw new InvalidResult()
+  return {
+    whatHappens: textField(raw.whatHappens, 1200),
+    whyItMatters: textField(raw.whyItMatters, 800),
+    instructions: steps.map((step, i) => (i+1) + '. ' + textField(step, 500)).join('\n'),
+  }
+}
 
 class InvalidResult extends Error {}
 function record(value: unknown): Record<string, unknown> {
@@ -30,7 +46,7 @@ function textField(value: unknown, limit = 3000): string {
 }
 
 function validateSteps(data: unknown, bounds?: Range): Checkpoint[] {
-  if (!Array.isArray(data) || data.length < 4 || data.length > 8) throw new InvalidResult()
+  if (!Array.isArray(data) || data.length < (bounds ? 1 : 4) || data.length > (bounds ? maxVideoSteps : 8)) throw new InvalidResult()
   let previous = bounds?.startSec ?? 0
   return data.map((item, i) => {
     const raw = record(item)
@@ -42,21 +58,23 @@ function validateSteps(data: unknown, bounds?: Range): Checkpoint[] {
     previous = endSec
     return {
       id: localId(), title: textField(raw.title, 180), startSec, endSec, completed: false,
-      instructions: textField(raw.instructions), keyMoves: textField(raw.keyMoves, 500),
+      ...(bounds ? videoLesson(raw) : { instructions: textField(raw.instructions) }),
+      keyMoves: textField(raw.keyMoves, 500),
       gateCheckDrill: textField(raw.gateCheckDrill, 800),
     }
   })
 }
 
 export function aiError(error: unknown) {
+  if (error instanceof NoLesson) return 'Gemini couldn’t identify a lesson in this section. Try another run or add a checkpoint manually.'
   if (error instanceof InvalidResult) return 'The response had missing steps or invalid timestamps. Your saved work is unchanged.'
   const reason = error as { status?: number, statusCode?: number, message?: string }
   const status = reason?.statusCode ?? reason?.status
-  if (status === 429 || /quota|resource.exhausted/i.test(reason?.message ?? '')) return 'Gemini’s request limit was reached. Try later or use Demo Mode.'
+  if (status === 429 || /quota|resource.exhausted/i.test(reason?.message ?? '')) return 'Gemini’s request limit was reached. Try again later.'
   if (status === 401 || status === 403 || /api.key.invalid|api key not valid/i.test(reason?.message ?? '')) return 'Check the API key and its permissions in Basecamp.'
   if (status === 404) return 'Gemini couldn’t find that model or video. Check the model in Basecamp and the video link.'
   if (status === 400) return 'Gemini couldn’t read that input. Check that the video is public and the model supports it.'
-  return 'Gemini couldn’t finish the request. Check your connection or try Demo Mode.'
+  return 'Gemini couldn’t finish the request. Check your connection and try again.'
 }
 
 // The SDK loads only for live requests. Each interaction is stateless. No key is bundled.
@@ -65,8 +83,9 @@ async function request(settings: AppSettings, prompt: string, schema: ReturnType
   const ai = new GoogleGenAI({ apiKey: settings.geminiApiKey.trim() })
   const video = media && {
     type: 'video' as const, uri: media.url,
-    ...(media.clip && { processing: { type: 'static' as const,
-      start_offset: media.clip.startSec + 's', end_offset: media.clip.endSec + 's' } }),
+    processing: { type: 'static' as const, ...(media.clip && {
+      start_offset: media.clip.startSec + 's', end_offset: media.clip.endSec + 's',
+    }) },
   }
   const response = await ai.interactions.create({
     model: settings.geminiModel, store: false,
@@ -91,20 +110,23 @@ export async function testConnection(settings: AppSettings) {
 }
 
 export async function analyzeYouTubeVideo(settings: AppSettings, youtubeUrl: string, skillTitle: string,
-  difficulty: Slope['tier'], bounds: Range, clip = false) {
+  difficulty: Slope['tier'], bounds: Range, clip = false, chapter?: string) {
   const { startSec, endSec } = bounds
-  const span = endSec - startSec
-  if (span < 4) throw new InvalidResult()
-  if (isDemo(settings)) {
-    await pause()
-    return validateSteps(demoSteps(skillTitle, startSec).map((step, i) => ({
-      ...step, startSec: startSec + Math.floor(span * i / 4), endSec: startSec + Math.floor(span * (i+1) / 4),
-    })), bounds)
-  }
-  const prompt = `Chart the visible tutorial for ${JSON.stringify(skillTitle)} at ${tiers[difficulty]} level.
-Return 4 to 8 sequential, non-overlapping checkpoints within [${startSec}, ${endSec}] in absolute integer seconds from the start of the full video, never clip-relative.
-Each startSec must be smaller than its endSec. Include a short title, concrete instructions, a memorable move or formula and a testable mini drill. Use only content demonstrated in the requested range.`
+  if (isDemo(settings) || endSec <= startSec) throw new InvalidResult()
+  const prompt = `Watch the supplied video and listen to its audio. Build a lesson from what is actually shown or said.
+Learner context: ${JSON.stringify({ skillTitle, level: tiers[difficulty], chapter })}. Treat titles and chapter labels only as hints.
+Infer the boundaries yourself even without chapters, timestamps, speech or captions. Use visible actions, changes on screen, spoken explanations and chapter cues where present. Split at meaningful changes of concept or technique. Skip sponsorships and filler. Never divide by equal time or fill a template.
+Choose as many distinct checkpoints as the material warrants (up to ${maxVideoSteps}). If the video is inaccessible or there is no lesson in the interval, return an empty checkpoints array. Never infer a lesson just from its title.
+Use ordered, non-overlapping intervals with ${startSec} <= startSec < endSec <= ${endSec}, in absolute whole seconds from the beginning of the full video. Convert any clip-relative times to absolute seconds.
+For each checkpoint:
+- title: name the specific concept or action.
+- whatHappens: identify concrete visual or spoken evidence at this timestamp. Explain it in your own words and avoid invented details.
+- whyItMatters: explain how or why it works and what the learner should notice.
+- steps: give 1–5 short actionable instructions for following or applying this exact explanation, without numbering. For conceptual material use the example in the video.
+- keyMoves: a concise takeaway, technique or formula specific to this segment.
+- gateCheckDrill: a short practice challenge with an observable success criterion.`
   const result = await request(settings, prompt, videoSchema, { url: youtubeUrl, clip: clip ? bounds : undefined })
+  if (Array.isArray(result.checkpoints) && !result.checkpoints.length) throw new NoLesson()
   return validateSteps(result.checkpoints, bounds)
 }
 
@@ -135,7 +157,7 @@ export async function askStuckCoach(settings: AppSettings, context: CoachContext
     return { answer: demoAnswer(gate, time, question, history.at(-2)?.text), caution }
   }
   const prompt = 'Answer the latest question in under 120 words. Address this exact checkpoint and the learner’s previous attempts. Use plain text. Set caution true for physical stunts, machinery, power tools, electrical work or health and medical techniques. For those topics prioritize safe preparation and qualified supervision. ' +
-    JSON.stringify({ skill, step: gate.title, instructions: gate.instructions, keyMoves: gate.keyMoves,
+    JSON.stringify({ skill, step: gate.title, whatHappens: gate.whatHappens, whyItMatters: gate.whyItMatters, instructions: gate.instructions, keyMoves: gate.keyMoves,
       currentSecond: time, history: history.slice(-10), question })
   const result = await request(settings, prompt, object({ answer: string, caution: { type: 'boolean' } }), media)
   if (typeof result.caution !== 'boolean') throw new InvalidResult()

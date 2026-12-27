@@ -11,7 +11,7 @@ import { Practice } from './components/Practice'
 import { Lodge, NoteDialog, SparkButton } from './components/Lodge'
 import { LiftSettings } from './components/SkiLift'
 import { Discover } from './components/Discover'
-import { CoachSettings } from './components/CoachSettings'
+import { CoachSettings, type Engine } from './components/CoachSettings'
 import { useCharting } from './useCharting'
 import './styles.css'
 import './coach.css'
@@ -114,6 +114,13 @@ export default function App() {
     setTab(next)
   }
 
+  async function saveEngine(patch: Engine) {
+    if (!library) return
+    const settings = { ...library.settings, ...patch }
+    await storageService.saveSettings(settings)
+    setLibrary(prev => prev && { ...prev, settings })
+  }
+
   async function choose(theme: Theme) {
     if (!library) return
     const settings = { ...library.settings, skyTheme: theme }
@@ -176,7 +183,7 @@ export default function App() {
       <main className={practice ? 'practice-page' : undefined}>
         <header><SkyButton resolved={sky} selected={selected} choose={choose}/></header>
         {warning && <p role="alert">{warning}</p>}
-        {practice ? <Practice key={practice.id} slope={practice} capturing={capture} target={practiceLocation?.target} settings={library.settings} charting={charting} change={change} saveNote={saveNote} back={() => navigate('Slopes')}/> :
+        {practice ? <Practice saveEngine={saveEngine} key={practice.id} slope={practice} capturing={capture} target={practiceLocation?.target} settings={library.settings} charting={charting} change={change} saveNote={saveNote} back={() => navigate('Slopes')}/> :
           tab === 'Slopes' ? <Slopes slopes={library.slopes} settings={library.settings} open={open} create={create} change={change}/> :
           tab === 'Basecamp' ? <>
             <div className="camp-heading">
@@ -193,11 +200,7 @@ export default function App() {
                 setRevision(n => n + 1)
                 setWarning('')
               }}/>
-            <CoachSettings key={revision} settings={library.settings} save={async patch => {
-              const settings = { ...library.settings, ...patch }
-              await storageService.saveSettings(settings)
-              setLibrary(prev => prev && { ...prev, settings })
-            }}/>
+            <CoachSettings key={revision} settings={library.settings} save={saveEngine}/>
             <LiftSettings slopes={library.slopes} test={s => { change(s); navigate('Slopes') }}/>
             <section className="glass panel">
               <h2>Sky theme</h2>

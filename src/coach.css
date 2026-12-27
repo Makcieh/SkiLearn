@@ -92,3 +92,16 @@
   .run-heading button { font-size: 11px }
   .run-heading .next-run { margin: 0; padding-inline: 6px }
 }
+
+
+.video-analysis {
+  display: grid; gap: 12px; margin: 18px 0 12px; color: #e1edff;
+  font-size: 14px; line-height: 1.55; overflow-wrap: anywhere
+}
+.video-analysis .primary { min-height: 46px }
+.gate-body h3 { margin-bottom: 4px; color: var(--accent); font-size: 13px; font-weight: 700 }
+.trail + .fallback { margin-top: 14px }
+.practice-drawer .engine { margin-top: 16px; box-shadow: none; padding: 0; border: none; background: transparent }
+.practice-drawer .engine h2 { display: none }
+.practice-drawer .engine form { padding: 0 }
+.practice-drawer .engine .mode-switch { display: flex; align-items: center }

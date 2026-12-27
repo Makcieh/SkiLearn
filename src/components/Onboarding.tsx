@@ -103,7 +103,7 @@ export function Onboarding({ replay, close }: { replay: boolean, close: () => vo
         {step === 1 && <p>Choose a <strong>checkpoint</strong> to jump to that part of a video. Turn on <strong>A–B</strong> to repeat just that step. Try the sample loop below.</p>}
         {step === 2 && <p>Tap <strong>+</strong> to save an idea or use the notebook during a video. In <strong>Lodge</strong>, tap a timestamp to jump back to that moment.</p>}
       </div>
-      {step === 0 && <div className="tour-tip"><Sparkles size={20}/><span>Demo Mode uses sample steps. No account or API key needed.</span></div>}
+      {step === 0 && <div className="tour-tip"><Sparkles size={20}/><span>Try the sample lessons for free. Analyzing your own videos requires a Gemini API key.</span></div>}
       {step === 1 && <LoopPreview/>}
       {step === 2 && <div className="tour-tip"><HardDrive size={20}/><span>Your progress stays in this browser. Export a backup in <strong>Basecamp</strong> to take it with you.</span></div>}
       <div className="tour-actions">

@@ -3,7 +3,7 @@ import { Bot, KeyRound, PlugZap } from 'lucide-react'
 import type { AppSettings } from '../types/skilearn'
 import { aiError, isDemo, testConnection } from '../services/aiService'
 
-type Engine = Pick<AppSettings, 'demoMode' | 'geminiModel' | 'geminiApiKey'>
+export type Engine = Pick<AppSettings, 'demoMode' | 'geminiModel' | 'geminiApiKey'>
 export function CoachSettings({ settings, save }: { settings: AppSettings, save: (config: Engine) => Promise<void> }) {
   const [key, setKey] = useState(settings.geminiApiKey)
   const [model, setModel] = useState(settings.geminiModel)
@@ -32,13 +32,13 @@ export function CoachSettings({ settings, save }: { settings: AppSettings, save:
         <label className="mode-switch">Demo Mode
           <input type="checkbox" role="switch" checked={demo} onChange={e => setDemo(e.target.checked)}/>
         </label>
-        <p className="muted">{isDemo(draft) ? demo ? 'Practice with local examples. No Gemini requests.' :
-          'Demo stays active until you add a key.' : 'Live mode sends your learning context to Google. Your project’s usage limits and pricing apply.'}</p>
+        <p className="muted">{isDemo(draft) ? demo ? 'Local examples only. Turn off Demo Mode to analyze videos.' :
+          'Demo stays active until you add a key.' : 'Live mode sends video links and learning context to Google. Your project’s usage limits and pricing apply.'}</p>
         <label><KeyRound size={15}/>Gemini API key
           <input type="password" autoComplete="off" spellCheck={false} value={key}
             placeholder="Optional for Demo Mode" onChange={e => setKey(e.target.value)}/>
         </label>
-        <p className="muted">Stored in this browser’s IndexedDB. Use a personal key on a trusted device. Clear the field and save to remove it.</p>
+        <p className="muted">Stored in this browser’s IndexedDB. Use a personal key on a trusted device. Clear the field and save to remove it. <a className="accent underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Get a Gemini key ↗</a></p>
         <label>Gemini model
           <input type="text" required spellCheck={false} list="models" value={model} pattern="[a-zA-Z0-9._:-]+"
             onChange={e => setModel(e.target.value)}/>

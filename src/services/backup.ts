@@ -12,6 +12,7 @@ function unique(items: { id: string }[]) {
 }
 
 const checkpoint = z.strictObject({
+  whatHappens: label.optional(), whyItMatters: label.optional(),
   id, title: label, ...interval, instructions: label, keyMoves: z.string().optional(),
   gateCheckDrill: z.string().optional(), completed: z.boolean(), completedAt: date.optional(), progressUpdatedAt: date.optional(),
 })

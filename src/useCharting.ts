@@ -27,15 +27,15 @@ export function useCharting(current: Map<string, Slope>, change: (slope: Slope) 
 
   function chart(slope: Slope, video: VideoSource, run: RunChunk, settings: AppSettings, replace = false) {
     if ((run.isAnalyzed || run.checkpoints.length) && !replace) return
-    if (video.kind === 'topic' || run.endSec - run.startSec < 4) return
+    if (isDemo(settings) || video.kind === 'topic' || run.endSec <= run.startSec) return
     return start(run.id, async () => {
       const checkpoints = await analyzeYouTubeVideo(settings, video.youtubeUrl, slope.title, slope.tier,
-        run, video.isMarathon || video.customChapters)
+        run, video.isMarathon || video.customChapters, video.customChapters ? run.label : undefined)
       const latest = current.get(slope.id)
       const source = latest?.videos.find(v => v.id === video.id)
       // A manual edit, duration correction or chapter import wins over a stale response.
       if (!latest || !source || !source.runs.includes(run)) return
-      const updated: RunChunk = { ...run, checkpoints, isAnalyzed: true, source: isDemo(settings) ? 'demo' : 'gemini' }
+      const updated: RunChunk = { ...run, checkpoints, isAnalyzed: true, source: 'gemini' }
       change(updateVideo(latest, { ...source, runs: source.runs.map(r => r.id === run.id ? updated : r) }))
     })
   }

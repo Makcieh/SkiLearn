@@ -53,7 +53,7 @@ test('skipping and replaying the tour keep the library and Basecamp settings int
   await page.reload()
   await checkHome(page)
   await click(page,'Basecamp')
-  await expect(page.getByText('SkiLearn v0.9.0')).toBeVisible()
+  await expect(page.getByText('SkiLearn v0.9.1')).toBeVisible()
   const model = page.getByLabel('Gemini model')
   await model.fill('draft-model')
   await click(page,'Replay tour')

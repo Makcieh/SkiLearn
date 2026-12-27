@@ -4,7 +4,7 @@ Turn a YouTube tutorial into a practice routine. Loop the part you’re working 
 
 **[Open SkiLearn](https://skilearn.maxxfrio123.workers.dev/)** · [Try a lesson](#try-a-lesson) · [Transfer your progress](#transfer-your-progress) · [Run locally](#run-locally)
 
-**Version 0.9.0** · No sign-up or API key is needed to try it. SkiLearn starts in Demo Mode and saves your work in this browser.
+**Version 0.9.1** · No sign-up or API key is needed to try it. SkiLearn starts in Demo Mode and saves your work in this browser.
 
 [![SkiLearn in the Alto Sunset theme showing progress on the cube, Blender, and origami lessons](docs/slopes.png)](https://skilearn.maxxfrio123.workers.dev/)
 
@@ -19,7 +19,15 @@ On your first visit, a short tour introduces slopes, lets you try a practice loo
 
 To practice your own skill, select **Chart New Slope**, give it a name, pick a difficulty, and paste a YouTube link. Leave the link blank for **Topic Mode**, where you can start from a goal, notes, or a transcript.
 
-> **Demo Mode uses sample instructions and estimated timings.** It doesn’t watch your video. Edit the checkpoints yourself or enable [optional Gemini coaching](#optional-gemini-coaching) for video analysis.
+### Analyze a tutorial without chapters
+
+Enable [Gemini coaching](#optional-gemini-coaching) before adding a public YouTube video. Once the player reports its duration, SkiLearn asks Gemini to inspect the frames and audio, find when the lesson changes, and explain each segment. Chapters and captions are optional. Each checkpoint explains what happens, why it matters, how to try it, and how to check your work. Review the suggested times and adjust them with **Edit times**.
+
+- **No key yet?** Select **Set up Gemini** inside the trail, turn off Demo Mode, save your key, then select **Analyze video**. You can also choose **Chart checkpoint** to work by hand. Demo Mode keeps the built-in examples and separate topic plans available. It leaves your video trail empty.
+- **Already have a sample trail from 0.9.0?** Enable Gemini and choose **Upgrade sample trail**. Confirm **Replace checkpoints** to replace the selected run’s steps, timing edits and completion marks when analysis succeeds. Export a backup first if you want a copy. Lodge notes stay in place.
+- **Analysis failed?** Check the link and your settings, then select **Retry analysis**. Your saved trail remains available. **Paste Notes** can also build a separate, untimed topic plan from a transcript.
+
+Successful analysis is stored locally with the run. Reopening it uses that saved trail. **Re-chart Run** requests a new analysis after confirmation.
 
 ## Find your way around
 
@@ -67,7 +75,7 @@ Saved lessons, cached checkpoints, and Lodge notes are available offline. YouTub
 
 ## Optional Gemini coaching
 
-In **Basecamp → AI Coach Engine**, turn off Demo Mode, enter your own [Gemini API key](https://aistudio.google.com/apikey), and select a model available to your account that supports the Interactions API and your chosen input. Select **Test Connection**, then **Save settings**. With a blank key, SkiLearn uses Demo Mode.
+In **Basecamp → AI Coach Engine**, turn off Demo Mode, enter your own [Gemini API key](https://aistudio.google.com/apikey), and select a model available to your account that supports the Interactions API and your chosen input. Select **Test Connection**, then **Save settings**. The connection test checks a text request. Video access and quota depend on your model, account and the tutorial. With a blank key, SkiLearn uses Demo Mode.
 
 - Use **I’m Stuck (AI Coach)** for help with the current step. **Re-chart Run** asks for confirmation before replacing existing checkpoints.
 - Your key stays in this browser’s storage and is used for direct requests to Google. Use a trusted device. Clear the key field and save to remove it.

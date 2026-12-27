@@ -13,8 +13,8 @@ export function ChartingCard({ demo }: { demo: boolean }) {
   </section>
 }
 
-export function Fallback({ slope, settings, charting, error, existing, openTopic }: {
-  slope: Slope, settings: AppSettings, charting: Charting, error?: string, existing: boolean, openTopic: () => void
+export function Fallback({ slope, settings, charting, existing, openTopic }: {
+  slope: Slope, settings: AppSettings, charting: Charting, existing: boolean, openTopic: () => void
 }) {
   const [notes, setNotes] = useState('')
   const [paste, setPaste] = useState(false)
@@ -22,9 +22,8 @@ export function Fallback({ slope, settings, charting, error, existing, openTopic
   const topic = (demo: boolean) => charting.topic(slope, { ...settings, demoMode: demo }, notes)
   return <section className="glass fallback">
     <h2>Practice from a topic</h2>
-    {error && <p role="alert">{error}</p>}
     {existing ? <button className="secondary" onClick={openTopic}>Open saved topic plan</button> : <>
-      <p className="muted">Build a separate trail from your skill name or paste notes from the tutorial.</p>
+      <p className="muted">{isDemo(settings) ? 'Create a separate, untimed demo plan from your topic or notes.' : 'Gemini can build a separate, untimed plan from your topic, notes or transcript.'}</p>
       {failed && <p role="alert">{failed}</p>}
       {paste && <label>Notes or transcript<textarea value={notes} onChange={e => setNotes(e.target.value)} rows={5}
         maxLength={30000} placeholder="Paste a step or a transcript here…"/></label>}

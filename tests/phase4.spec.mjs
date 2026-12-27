@@ -75,7 +75,11 @@ test('capture keeps video and scroll, Lodge filters, edits, deletes, promotes a 
 test('timestamp opens saved video, run, checkpoint and exact second', async ({page}) => {
   await open(page,'Blender')
   await click(page,'Chart Next Run')
-  await expect(page.getByText('Block out the silhouette')).toBeVisible()
+  await click(page,'Chart checkpoint')
+  await page.getByLabel('Checkpoint title').fill('Add a supporting loop')
+  await page.getByLabel('Instructions').fill('Place a new loop along the boundary.')
+  await page.getByLabel('Start', {exact:true}).fill('40:00')
+  await click(page,'Save checkpoint')
   await page.evaluate(() => window.player.time = 2499.7)
   await click(page,'Note at timestamp')
   await page.getByLabel('Note at 41:39').fill('Supporting edges')

@@ -5,6 +5,7 @@ import { measureVideo, putGate, updateVideo } from '../practice'
 import { duration, progress, tiers } from '../slopes'
 import { YouTubePracticePlayer, type PlayerHandle } from './YouTubePracticePlayer'
 import { ChapterForm, Drawer, GateForm, VideoForm } from './PracticeForms'
+import { CoachSettings, type Engine } from './CoachSettings'
 import { Trail } from './Trail'
 import { isDemo } from '../services/aiService'
 import type { Charting } from '../useCharting'
@@ -18,6 +19,7 @@ interface Props {
   target?: PracticeTarget
   capturing: boolean
   settings: AppSettings
+  saveEngine: (patch: Engine) => Promise<void>
   charting: Charting
   back: () => void
   change: (slope: Slope) => void
@@ -25,11 +27,11 @@ interface Props {
 }
 
 const drawers = {
-  video: 'Add Video', chapters: 'Paste YouTube Chapters',
+  settings: 'Set up video analysis', video: 'Add Video', chapters: 'Paste YouTube Chapters',
   recap: '1-Minute Warm-Up Recap', rechart: 'Re-chart Run', gate: 'Chart checkpoint', coach: 'I’m Stuck (AI Coach)',
 }
 
-export function Practice({ slope, target, capturing, settings, charting, back, change, saveNote }: Props) {
+export function Practice({ slope, target, capturing, settings, saveEngine, charting, back, change, saveNote }: Props) {
   const [drawer, setDrawer] = useState<keyof typeof drawers>()
   const video = slope.videos[slope.activeVideoIndex]
   const second = target?.second
@@ -51,12 +53,15 @@ export function Practice({ slope, target, capturing, settings, charting, back, c
   const topicIndex = slope.videos.findIndex(v => v.kind === 'topic')
   const nextRun = video?.isMarathon || video?.customChapters
     ? video.runs.slice(video.runs.findIndex(r => r === run) + 1).find(r =>
-      !r.isAnalyzed && r.endSec - r.startSec >= 4 && !charting.jobs[r.id]?.loading)
+      !r.isAnalyzed && r.endSec > r.startSec && !charting.jobs[r.id]?.loading)
     : undefined
   const planJob = charting.jobs[slope.id]
   const job = run && charting.jobs[run.id]
   const loading = planJob?.loading || job?.loading
-  const canChart = run && !topic && run.endSec - run.startSec >= 4
+  const demo = isDemo(settings)
+  const canChart = run && !topic && run.endSec > run.startSec
+  const sample = run?.source === 'demo'
+  const showAnalysis = canChart && (!gate || sample || job?.error)
 
   useEffect(() => {
     if (resumeAt !== undefined) {
@@ -75,7 +80,7 @@ export function Practice({ slope, target, capturing, settings, charting, back, c
 
   function selectRun(next: RunChunk, auto = true) {
     setFallback(false)
-    if (auto && !next.isAnalyzed) void charting.chart(slope, video, next, settings)
+    if (auto && !next.isAnalyzed && !charting.jobs[next.id]?.error) void charting.chart(slope, video, next, settings)
     const first = next.checkpoints[0]
     setRunId(next.id)
     setGateId(first?.id)
@@ -113,21 +118,33 @@ export function Practice({ slope, target, capturing, settings, charting, back, c
   }
 
   const close = () => setDrawer(undefined)
+  function analyze() {
+    if (demo) setDrawer('settings')
+    else if (gate) setDrawer('rechart')
+    else if (run) void charting.chart(slope, video, run, settings)
+  }
+  const analysis = showAnalysis && <div className="video-analysis">
+    {job?.error && <p role="alert">{job.error}</p>}
+    {sample && <p>This saved sample was built without watching the video. You can replace it with a lesson based on this tutorial.</p>}
+    {demo ? <p>Turn off Demo Mode and add a Gemini key to find and explain each step, even without chapters. You can also chart by hand.</p> :
+      !job?.error && !sample && <p>Gemini can find the key moments in this video and explain each one. No chapters needed.</p>}
+    <button className="primary" onClick={analyze}>{demo ? 'Set up Gemini' : job?.error ? 'Retry analysis' : sample ? 'Upgrade sample trail' : 'Analyze video'}</button>
+  </div>
   const fallbackCard = <Fallback slope={slope} settings={settings} charting={charting}
-    error={job?.error} existing={topicIndex >= 0} openTopic={() => switchVideo(slope, topicIndex)}/>
+    existing={topicIndex >= 0} openTopic={() => switchVideo(slope, topicIndex)}/>
   const trail = loading ? <ChartingCard demo={isDemo(settings)}/> : <>
-    {!topic && (fallback || job?.error || unavailable) && fallbackCard}
-    {run ? <Trail key={run.id} run={run} gate={gate} select={selectGate} save={saveGate} topic={topic}
+    {run ? <Trail analysis={analysis} key={run.id} run={run} gate={gate} select={selectGate} save={saveGate} topic={topic}
       coach={() => setDrawer('coach')} chart={() => setDrawer('gate')}/> :
       !unavailable && !fallback && <section className="glass trail">
         <h2>Checkpoint Trail</h2>
         <p className="muted mt-4">Start playback to load the duration and chart your video.</p>
       </section>}
+    {!topic && (fallback || job?.error || unavailable) && fallbackCard}
     <div className="trail-tools">
       <Reminder slope={slope}/>
-      {canChart && <button onClick={() => run.isAnalyzed ? setDrawer('rechart') : charting.chart(slope, video, run, settings)}>
-        {run.isAnalyzed ? 'Re-chart Run' : 'Chart with ' + (isDemo(settings) ? 'Demo' : 'Gemini')}
-      </button>}
+      {canChart && !showAnalysis && <button onClick={analyze}>{demo ? 'Set up Gemini' : 'Re-chart Run'}</button>}
+      {canChart && !video.customChapters && !video.isMarathon &&
+        <button onClick={() => setDrawer('chapters')}>Paste YouTube Chapters</button>}
       {!topic && !unavailable && !job?.error && <button onClick={() => setFallback(!fallback)}>
         {fallback ? 'Hide fallback' : 'Paste Notes / Topic Fallback'}
       </button>}
@@ -182,6 +199,10 @@ export function Practice({ slope, target, capturing, settings, charting, back, c
       <a className="youtube-link" href={video.youtubeUrl} target="_blank" rel="noreferrer">Open on YouTube ↗</a>
     </>}
     {drawer && <Drawer title={drawers[drawer]} close={close}>
+      {drawer === 'settings' && <CoachSettings settings={settings} save={async patch => {
+        await saveEngine(patch)
+        if (!patch.demoMode && patch.geminiApiKey) close()
+      }}/>}
       {drawer === 'video' && <VideoForm videos={slope.videos} add={add}/>}
       {drawer === 'chapters' && <ChapterForm video={video} apply={updated => {
         change(updateVideo(slope, updated))
@@ -196,10 +217,9 @@ export function Practice({ slope, target, capturing, settings, charting, back, c
       {drawer === 'coach' && gate && <Coach settings={settings} skill={slope.title} gate={gate}
         video={video} unavailable={unavailable} getTime={() => player.current?.time() ?? gate.startSec}/>}
       {drawer === 'rechart' && run && <div className="coach-shell">
-        <p>Replace this run’s checkpoints, edited times and completion progress with a new {isDemo(settings) ? 'demo' : 'Gemini'} trail? Your Lodge notes will stay saved.</p>
+        <p>Replace this run’s checkpoints, edited times and completion progress with a new Gemini trail? Your existing trail stays in place until analysis succeeds. Lodge notes are preserved.</p>
         <button className="primary" onClick={() => {
           void charting.chart(slope, video, run, settings, true)
-          setGateId(undefined)
           close()
         }}>Replace checkpoints</button>
         <button onClick={close}>Keep current trail</button>

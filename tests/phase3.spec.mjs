@@ -28,6 +28,8 @@ async function enable(page) {
 
 const steps = (start = 0) => Array.from({length: 4}, (_, i) => ({
   title: 'Live step ' + (i+1), instructions: 'Compare your result to the example.',
+  whatHappens: 'The outline changes direction at the wing.', whyItMatters: 'The angle defines the wing tip.',
+  steps: ['Locate the tip.', 'Draw the outer edge.'],
   keyMoves: 'Follow the edge', gateCheckDrill: 'Can you repeat the move?',
   startSec: start + i*10, endSec: start + (i+1)*10,
 }))
@@ -88,30 +90,110 @@ test('demo topic, search links, follow-ups and safety reminder on mobile', async
   expect(calls).toHaveLength(0)
 })
 
-test('demo video, marathon chart and recap resume are persistent', async ({page},info) => {
+test('no key keeps new videos and runs manual, without simulated timings', async ({page},info) => {
   const requests = await intercept(page, () => 500)
   await create(page,'Latte art','12345678901')
-  await expect(page.locator('.gate-title')).toHaveCount(4)
-  await expect(page.locator('.gate-title').last()).toContainText('45:00')
-  await click(page,'Mark Complete')
-  await click(page,'1-Minute Warm-Up')
-  await click(page,'Generate warm-up')
-  await expect(page.getByRole('dialog')).toContainText('Set the canvas')
-  await expect(page.getByRole('dialog')).not.toContainText('Draw the heart')
-  await click(page,'Jump to 11:15')
-  await expect(page.locator('.gate.current')).toContainText('Bring the spout close')
-  expect(await page.evaluate(() => window.player.time)).toBe(675)
+  await expect(button(page,'Set up Gemini')).toBeVisible()
+  await expect(page.locator('.gate-title')).toHaveCount(0)
+  await page.reload()
+  await open(page,'Latte art')
+  await expect(button(page,'Chart checkpoint')).toBeVisible()
+  await expect(page.locator('.gate-title')).toHaveCount(0)
   await click(page,'My Slopes')
   await open(page,'Blender')
   await click(page,'Chart Next Run')
-  await expect(page.getByText('Block out the silhouette')).toBeVisible()
+  await expect(button(page,'Set up Gemini')).toBeVisible()
+  await expect(page.locator('.gate-title')).toHaveCount(0)
   await page.screenshot({path:info.outputPath('marathon.png')})
-  await click(page, 'Start plus 5 seconds')
+  await click(page,'Chart checkpoint')
+  await page.getByLabel('Checkpoint title').fill('Round the corners')
+  await page.getByLabel('Instructions').fill('Select an edge and apply a bevel.')
+  await click(page,'Save checkpoint')
+  await click(page,'Start plus 5 seconds')
   await page.reload()
   await open(page,'Blender')
   await runs(page).nth(1).click()
   await expect(page.locator('.gate.current')).toContainText('30:05')
   expect(requests).toHaveLength(0)
+})
+
+test('existing sample upgrade preserves edits after errors and caches a real response', async ({page},info) => {
+  await page.setViewportSize({width:360,height:800})
+  const calls = await intercept(page, () => result)
+  let result = 429
+  await create(page,'Bird drawing','12345678901')
+  await click(page,'Chart checkpoint')
+  await page.getByLabel('Checkpoint title').fill('Pick a small target')
+  await page.getByLabel('Instructions').fill('Saved work')
+  await click(page,'Save checkpoint')
+  await click(page,'Mark Complete')
+  await expect(page.getByText('Completed · Undo')).toBeVisible()
+  await page.evaluate(() => new Promise((resolve,reject) => {
+    const db = indexedDB.open('skilearn')
+    db.onsuccess = () => {
+      const tx = db.result.transaction('slopes','readwrite')
+      const store = tx.objectStore('slopes')
+      const all = store.getAll()
+      all.onsuccess = () => {
+        const slope = all.result.find(s => s.title === 'Bird drawing')
+        slope.videos[0].runs[0].source = 'demo'
+        store.put(slope)
+      }
+      tx.oncomplete = () => { db.result.close(); resolve() }
+      tx.onerror = () => reject(tx.error)
+    }
+  }))
+  await page.reload()
+  await click(page,'Completed')
+  await open(page,'Bird drawing')
+  await expect(page.getByText(/saved sample/)).toBeVisible()
+  await click(page,'Set up Gemini')
+  await page.getByRole('switch').uncheck()
+  await page.getByLabel('Gemini API key').fill(fixtureKey)
+  await page.screenshot({path:info.outputPath('setup.png')})
+  await click(page,'Save settings')
+  await click(page,'Upgrade sample trail')
+  await click(page,'Keep current trail')
+  expect(calls).toHaveLength(0)
+  await click(page,'Upgrade sample trail')
+  await click(page,'Replace checkpoints')
+  await expect(page.getByRole('alert')).toContainText('limit')
+  await expect(page.getByText('Completed · Undo')).toBeVisible()
+  result = {checkpoints:[steps()[0], {...steps()[1],startSec:34,endSec:89}]}
+  await click(page,'Retry analysis')
+  await click(page,'Replace checkpoints')
+  await expect(page.locator('.gate-title')).toHaveCount(2)
+  await expect(page.locator('.gate-title').last()).toContainText('00:34 – 01:29')
+  await expect(page.getByText('Pick a small target')).toHaveCount(0)
+  await page.reload()
+  await open(page,'Bird drawing')
+  await expect(page.getByText('What happens')).toBeVisible()
+  await expect(page.locator('.gate-body')).toContainText('The angle defines the wing tip.')
+  await expect(page.locator('.gate-body')).toContainText('2. Draw the outer edge.')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  await page.screenshot({path:info.outputPath('steps.png'), fullPage:true})
+  expect(calls).toHaveLength(2)
+})
+
+test('empty or incomplete analysis stays empty, then a chapter supports more than eight checkpoints', async ({page}) => {
+  let result = {checkpoints:[]}
+  const calls = await intercept(page, () => result)
+  await enable(page)
+  await click(page,'Slopes')
+  await create(page,'Drawing','12345678901')
+  await expect(page.getByRole('alert')).toContainText('identify a lesson')
+  result = {checkpoints:[{...steps()[0], whatHappens:''}]}
+  await click(page,'Retry analysis')
+  await expect(page.getByRole('alert')).toContainText('missing steps')
+  await expect(page.locator('.gate-title')).toHaveCount(0)
+  await click(page,'Paste YouTube Chapters')
+  await page.getByLabel('Chapter timestamps').fill('00:00 Intro\n01:30 Wing shape')
+  await click(page,'Apply chapters')
+  result = {checkpoints:[...steps(90),...steps(130),...steps(170)]}
+  await runs(page).last().click()
+  await expect(page.locator('.gate-title')).toHaveCount(12)
+  expect(calls.at(-1).input[0].processing).toEqual({type:'static',start_offset:'90s',end_offset:'2700s'})
+  expect(calls.at(-1).input.at(-1).text).toContain('Wing shape')
 })
 
 test('real SDK serializes clips, uncut video, history and stateless responses', async ({page}) => {
@@ -120,7 +202,7 @@ test('real SDK serializes clips, uncut video, history and stateless responses', 
     if (schema.status) return {status:'ready'}
     if (schema.answer) return {answer:'Try a smaller motion.',caution:false}
     if (schema.summary) return {summary:'Remember the first step.'}
-    return {checkpoints:steps(req.input[0].processing ? 1800 : 0)}
+    return {checkpoints:steps(req.input[0].processing?.start_offset ? 1800 : 0)}
   })
   await enable(page)
   await page.reload()
@@ -145,7 +227,7 @@ test('real SDK serializes clips, uncut video, history and stateless responses', 
   await click(page,'My Slopes')
   await create(page,'Sketch a bird','12345678901')
   await expect(page.locator('.gate-title')).toHaveCount(4)
-  expect(requests.at(-1).input[0]).toEqual({type:'video',uri:'https://www.youtube.com/watch?v=12345678901'})
+  expect(requests.at(-1).input[0]).toEqual({type:'video',uri:'https://www.youtube.com/watch?v=12345678901',processing:{type:'static'}})
   await click(page,'Mark Complete')
   await click(page,'1-Minute Warm-Up')
   await click(page,'Generate warm-up')
@@ -163,7 +245,7 @@ test('real SDK serializes clips, uncut video, history and stateless responses', 
   await click(page,'Send question')
   await expect(page.locator('.conversation .coach')).toHaveCount(2)
   const prompt = requests.at(-1).input.at(-1).text
-  for (const fragment of ['Try a smaller motion.', 'What next?', 'Live step 2', 'Follow the edge','"currentSecond":13']) expect(prompt).toContain(fragment)
+  for (const fragment of ['Try a smaller motion.', 'What next?', 'Live step 2', 'Follow the edge','The angle defines the wing tip.','"currentSecond":13']) expect(prompt).toContain(fragment)
   for (const body of requests) {
     expect(body.model).toBe('gemini-3.8-flash')
     expect(body.store).toBe(false)
