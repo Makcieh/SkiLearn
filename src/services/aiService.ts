@@ -86,9 +86,13 @@ async function request(settings: AppSettings, data: CoachTask) {
   }
   const result = record(await response.json())
   if (!response.ok) {
+    if (response.status === 503 && result.code === 'provider_busy') {
+      throw new CoachError('Gemini is temporarily unavailable. Your settings are unchanged. Try again in a few minutes.')
+    }
     if (response.status === 503) throw new CoachError('The built-in coach is not configured yet. Use a personal key or Demo Mode for now.')
     if (response.status === 401 || response.status === 403) throw new CoachError('Google declined the built-in coach credentials. The site owner can check the Worker secret.')
     if (response.status === 413) throw new CoachError('This request is too long for the built-in coach. Try a shorter chapter or fewer notes.')
+    if (response.status === 504) throw new CoachError('Gemini took too long to respond. Your settings are unchanged. Please try again.')
     if (response.status === 502) throw new CoachError('The built-in coach could not get a usable response from Gemini. Please retry.')
     if (data.task === 'test' && (response.status === 400 || response.status === 404)) {
       throw new CoachError('Gemini could not start the built-in coach. The site owner can check the project’s model access and API key.')

@@ -55,6 +55,8 @@ export default {
       const error = err as { status?: number, statusCode?: number, message?: string }
       if (/api.key.invalid|api key not valid|api key expired/i.test(error.message ?? '')) return reply(401)
       const status = error.status ?? error.statusCode ?? 502
+      if (status === 504 || /timeout|timed out/i.test(error.message ?? '')) return reply(504)
+      if (status === 503) return reply(503, { code: 'provider_busy' })
       return reply([400,401,403,404,429].includes(status) ? status : 502)
     }
   },

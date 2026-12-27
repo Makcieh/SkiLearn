@@ -48,6 +48,10 @@ export function parseChapters(text: string, seconds: number) {
 export function transferGates(oldRuns: RunChunk[], runs: RunChunk[]) {
   const gates = oldRuns.flatMap(r => r.checkpoints)
   return runs.map((run): RunChunk => {
+    // YouTube sometimes refines the duration after a seek. Keep unchanged
+    // runs by reference so a pending analysis can still safely finish.
+    const same = oldRuns.find(r => r.startSec === run.startSec && r.endSec === run.endSec)
+    if (same && same.id === run.id && same.label === run.label) return same
     const checkpoints = gates.filter(g => g.endSec > run.startSec && g.startSec < run.endSec)
       .map(g => ({
         ...g, id: g.startSec < run.startSec ? localId() : g.id,
@@ -56,7 +60,6 @@ export function transferGates(oldRuns: RunChunk[], runs: RunChunk[]) {
     const sources = oldRuns.filter(r => r.startSec < run.endSec && r.endSec > run.startSec).map(r => r.source)
     const source = sources.includes('demo') ? 'demo' : sources.includes('gemini') ? 'gemini' : undefined
     // A rating is evidence about exactly one interval. Never copy it to a different clip.
-    const same = oldRuns.find(r => r.startSec === run.startSec && r.endSec === run.endSec)
     return { ...run, checkpoints, source, difficulty: same?.difficulty, isAnalyzed: checkpoints.length > 0 }
   })
 }

@@ -92,10 +92,10 @@ Choose your preferred mode in **Basecamp → AI Coach Engine**.
 | Mode | How it works |
 | --- | --- |
 | Demo Mode | On by default. Try sample lessons and local tools. No Gemini requests are sent. |
-| Built-in coach | **Connect built-in coach** checks Gemini with a short text request and saves the choice after success. Lesson requests pass through the SkiLearn Cloudflare Worker to Google. Everyone using this mode shares a quota. |
+| Built-in coach | **Connect built-in coach** checks Gemini 3.5 Flash-Lite with a short text request and saves the choice after success. Lesson requests pass through the SkiLearn Cloudflare Worker to Google. Everyone using this mode shares a quota. |
 | Personal API key | Expand **Personal API key** and enter a [Gemini key](https://aistudio.google.com/apikey). Choose a model available to your project. Use **Test Connection** and **Save settings**. Requests go directly from your browser to Google. |
 
-A successful connection test confirms text access. Video analysis also needs a supported public video and enough quota. If a connection fails, check the message in Basecamp. You can switch to **Use Demo Mode** at any time.
+A successful connection test confirms text access. Video analysis also needs a supported public video and enough quota. If Gemini is temporarily unavailable or a request times out, wait a few minutes and retry. Your saved settings and existing trail stay in place. You can switch to **Use Demo Mode** at any time.
 
 - Use **I’m Stuck (AI Coach)** for help with the current step. **Re-chart Run** asks for confirmation before replacing existing checkpoints.
 - Your personal key stays in this browser’s storage and is used for direct requests to Google. Use a trusted device. Clear the key field and save to remove it.

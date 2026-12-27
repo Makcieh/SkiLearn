@@ -27,6 +27,7 @@ test('Worker accepts only bounded SkiLearn tasks and protects the site key',asyn
     const request = new Request(url,init)
     const input = await request.json()
     calls.push(input)
+    if (calls.length === 4) return Response.json({error:{code:503,message:'Temporarily unavailable'}},{status:503})
     if (calls.length === 3) return Response.json({error:{code:403,message:secret}},{status:403})
     const text = JSON.stringify({status:'ready'})
     return Response.json({id:'test',object:'interaction',status:'completed',model:input.model,
@@ -43,6 +44,12 @@ test('Worker accepts only bounded SkiLearn tasks and protects the site key',asyn
     const failed = await send(test)
     expect(failed.status).toBe(403)
     expect(await failed.text()).not.toContain(secret)
+    const unavailable = await send(test)
+    expect(unavailable.status).toBe(503)
+    expect(await unavailable.json()).toEqual({code:'provider_busy'})
+    const checkpoints = calls[1].response_format.schema.properties.checkpoints
+    expect(checkpoints).not.toHaveProperty('maxItems')
+    expect(checkpoints.items.properties.steps).not.toHaveProperty('maxItems')
   } finally { globalThis.fetch = original }
 })
 
@@ -55,6 +62,7 @@ test('built-in connection tests first, survives reload and never sends the perso
     const data=route.request().postDataJSON()
     calls.push(data)
     if (calls.length===1) return route.fulfill({status:503,json:{}})
+    if (calls.length===2) return route.fulfill({status:503,json:{code:'provider_busy'}})
     if (data.task==='test') return route.fulfill({json:{status:'ready'}})
     return route.fulfill({json:{difficulty:{tier:'blue',reason:'Combines two shading methods.'},checkpoints:[{
       title:'Outline the wing',startSec:4,endSec:21,whatHappens:'The wing is drawn.',whyItMatters:'Shape comes first.',
@@ -72,6 +80,9 @@ test('built-in connection tests first, survives reload and never sends the perso
   await expect(page.getByRole('alert')).toContainText('not configured')
   await expect(page.locator('.coach-state')).toContainText('Personal key')
   await click(page,'Connect built-in coach')
+  await expect(page.getByRole('alert')).toContainText('temporarily unavailable')
+  await expect(page.locator('.coach-state')).toContainText('Personal key')
+  await click(page,'Connect built-in coach')
   await expect(page.locator('.coach-state')).toContainText('Built-in coach')
   await page.reload()
   await click(page,'Chart New Slope')
@@ -80,9 +91,9 @@ test('built-in connection tests first, survives reload and never sends the perso
   await dialog.getByLabel(/YouTube URL/).fill('https://youtu.be/12345678901')
   await click(dialog,'Chart New Slope')
   await expect(page.getByText('Outline the wing')).toBeVisible()
-  expect(calls.map(c=>c.task)).toEqual(['test','test','video'])
+  expect(calls.map(c=>c.task)).toEqual(['test','test','test','video'])
   expect(JSON.stringify(calls)).not.toMatch(/personal-test-only|geminiApiKey|model|prompt/)
-  expect(calls[2].media.clip).toEqual({startSec:0,endSec:2700})
+  expect(calls[3].media.clip).toEqual({startSec:0,endSec:2700})
   await click(page,'Basecamp')
   await click(page,'Use Demo Mode')
   await expect(page.locator('.coach-state')).toContainText('Demo Mode')
@@ -141,4 +152,39 @@ test('artwork picker, thumbnail persistence and offline fallback at 360px',async
   await click(page,'Change cover art for Chess')
   await expect(button(dialog,'Coffee')).toHaveAttribute('aria-pressed','true')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360)
+})
+
+
+test('a late duration update keeps a pending assessment of an unchanged chapter', async ({page})=>{
+  await page.route('https://www.youtube.com/iframe_api',route=>route.fulfill({
+    contentType:'application/javascript',body:'('+installPlayer.toString()+')()',
+  }))
+  let release
+  const hold = new Promise(resolve => { release = resolve })
+  await page.route('**/api/coach', async route=>{
+    if (route.request().postDataJSON().task === 'test') return route.fulfill({json:{status:'ready'}})
+    await hold
+    return route.fulfill({json:{difficulty:{tier:'green',reason:'Every turn is demonstrated.'},checkpoints:[{
+      title:'Match the edge',startSec:20,endSec:59,whatHappens:'The instructor aligns the edge.',whyItMatters:'Side colors must match.',
+      keyMoves:'Turn twice',steps:['Match the side.'],gateCheckDrill:'Check the cross.',
+    }]}})
+  })
+  await openLibrary(page)
+  await click(page,'Basecamp')
+  await click(page,'Connect built-in coach')
+  await expect(page.locator('.coach-state')).toContainText('Built-in coach')
+  await click(page,'Slopes')
+  await page.locator('.slope-card').filter({hasText:'Rubik'}).click()
+  await expect(button(page,'Play')).toBeEnabled()
+  await click(page,'Paste YouTube Chapters')
+  await page.getByLabel('Chapter timestamps').fill('00:00 First steps\n01:00 Remainder')
+  await click(page,'Apply chapters')
+  await click(page,'Re-chart Run')
+  await click(page,'Replace checkpoints')
+  await expect(page.locator('.charting')).toBeVisible()
+  await page.evaluate(()=>{ window.player.length = 603; window.player.events.onStateChange({data:2}) })
+  await expect(page.locator('.timer')).toContainText('10:03')
+  release()
+  await expect(page.locator('.gate-title')).toContainText('Match the edge')
+  await expect(page.locator('.level-details summary')).toContainText('Beginner')
 })
