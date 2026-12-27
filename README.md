@@ -2,11 +2,11 @@
 
 Turn a YouTube tutorial into a practice routine. Loop the part you’re working on, save a note at the exact second, and pick up at your next checkpoint when you come back.
 
-**[Open SkiLearn](https://skilearn.pages.dev/)** · [Try a lesson](#try-a-lesson) · [Transfer your progress](#transfer-your-progress) · [Run locally](#run-locally)
+**[Open SkiLearn](https://skilearn.maxxfrio123.workers.dev/)** · [Try a lesson](#try-a-lesson) · [Transfer your progress](#transfer-your-progress) · [Run locally](#run-locally)
 
 **Version 0.9.0** · No sign-up or API key is needed to try it. SkiLearn starts in Demo Mode and saves your work in this browser.
 
-[![SkiLearn in the Alto Sunset theme showing progress on the cube, Blender, and origami lessons](docs/slopes.png)](https://skilearn.pages.dev/)
+[![SkiLearn in the Alto Sunset theme showing progress on the cube, Blender, and origami lessons](docs/slopes.png)](https://skilearn.maxxfrio123.workers.dev/)
 
 ## Try a lesson
 
@@ -49,17 +49,19 @@ Shortcuts work when the video is ready and you’re outside a text field or dial
 
 ## Transfer your progress
 
+**Moving from Pages to Workers?** Open the [original Pages site](https://skilearn.pages.dev/) in the browser where you practiced and export your library. Restore the file on the [Workers site](https://skilearn.maxxfrio123.workers.dev/). The two addresses have separate storage. Keep the original copy until you’ve checked your progress on the new site.
+
 **Your library is local to this browser and site address.** It lives in IndexedDB. A different device, browser, or address starts with its own library. Clearing site data or closing a private browsing session can remove your work.
 
 1. On the original device, go to **Basecamp → Local storage → Export Backup**. Keep the downloaded `skilearn-backup-YYYY-MM-DD.json` file private. It contains your notes, links, checkpoints, progress, and preferences in plain text. The Gemini API key is excluded.
-2. On the new device, open [SkiLearn](https://skilearn.pages.dev/), choose **Restore Backup**, select the file, and check the preview.
+2. On the new device, open [SkiLearn](https://skilearn.maxxfrio123.workers.dev/), choose **Restore Backup**, select the file, and check the preview.
 3. Choose **Merge** to add missing items and keep newer progress and local settings. Choose **Replace All** to overwrite the library and preferences with the backup. Both options keep any key already saved on the receiving device.
 
 The backup reminder turns amber after 14 days. Export a copy before using **Danger Zone → Reset to Demo Data**, which clears your library, settings, and local API key.
 
 ## Install and use offline
 
-Open [SkiLearn](https://skilearn.pages.dev/) online once and let it finish loading. On iPhone or iPad, use **Share → Add to Home Screen** in Safari. On Android, choose **Install app** or **Add to Home screen** from your browser menu.
+Open [SkiLearn](https://skilearn.maxxfrio123.workers.dev/) online once and let it finish loading. On iPhone or iPad, use **Share → Add to Home Screen** in Safari. On Android, choose **Install app** or **Add to Home screen** from your browser menu.
 
 Saved lessons, cached checkpoints, and Lodge notes are available offline. YouTube playback and live Gemini requests require an internet connection. If a video is private or blocks embedding, try a public tutorial or use **Paste Notes** or **Topic Mode**.
 
@@ -97,13 +99,13 @@ The [production preview](http://127.0.0.1:4173/) includes the offline service wo
 
 Playwright uses Edge on Windows and Chromium elsewhere. Run `npx playwright install chromium` if needed. The tests use isolated profiles, simulated Gemini responses, and a controlled video player. Set `SKILEARN_LIVE=1` to include the network-dependent YouTube checks.
 
-### Deploy to Cloudflare Pages
+### Deploy to Cloudflare Workers
 
-The hosted app uses [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/). A Git push updates the repository. To publish a release, build and upload `dist` separately.
+The hosted app uses [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/). The `wrangler.jsonc` configuration publishes the contents of `dist`. The offline service worker runs in the browser. No server-side code or shared API keys are needed.
 
 ```sh
 npm run build
-npx wrangler pages deploy dist --project-name skilearn --branch main
+npx wrangler deploy
 ```
 
-This command targets the existing SkiLearn project and requires access to its Cloudflare account. For a fork, create your own Pages project and substitute its name. Publish only `dist`. Keep personal API keys and backup files out of the build.
+Run these commands with an authenticated Cloudflare account. For a fork, choose a unique Worker name in `wrangler.jsonc` first. Publishing is separate from pushing a Git commit.

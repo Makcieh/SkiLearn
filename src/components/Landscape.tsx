@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from 'react'
+import { memo } from 'react'
 
 const noise = (n: number) => Math.abs(Math.sin(n * 65.32 + 36.13) * 4123.4) % 1
 
@@ -34,39 +34,7 @@ function Cabin() {
 }
 
 export const Landscape = memo(function Landscape() {
-  const scene = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const motion = matchMedia('(prefers-reduced-motion: no-preference) and (pointer: fine)')
-    const near = scene.current!.querySelector<SVGGElement>('.near')!
-    const distant = scene.current!.querySelector<SVGGElement>('.distant')!
-    let frame = 0
-    let offset = 0
-    function shift(event: PointerEvent) {
-      if (!motion.matches) return
-      offset = (event.clientX / innerWidth - .5) * 18
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        near.style.transform = 'translateX(' + offset + 'px)'
-        distant.style.transform = 'translateX(' + offset * -.35 + 'px)'
-      })
-    }
-    function reset() {
-      cancelAnimationFrame(frame)
-      frame = 0
-      near.style.removeProperty('transform')
-      distant.style.removeProperty('transform')
-    }
-    motion.addEventListener('change', reset)
-    window.addEventListener('pointermove', shift, { passive: true })
-    return () => {
-      reset()
-      motion.removeEventListener('change', reset)
-      window.removeEventListener('pointermove', shift)
-    }
-  }, [])
-
-  return <div className="scene" ref={scene} aria-hidden="true">
+  return <div className="scene" aria-hidden="true">
     <div className="northern-lights"/>
     <div className="sun-disc"/>
     <svg className="mountains" viewBox="0 0 1440 900" preserveAspectRatio="none">

@@ -97,7 +97,23 @@
 }
 [data-sky=aurora] .northern-lights { opacity: .9 }
 .mountains { width: 100%; height: 100%; position: absolute }
-.near, .distant { transition: transform 160ms ease-out }
+/* Keep the landscape still under the pointer. Use the document's scroll
+   position for depth without restarting transitions on each mouse move. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  @supports (animation-timeline: scroll()) and (animation-range: 0px 640px) {
+    .mountains .distant { --rise: -3px }
+    .mountains .near { --rise: -9px }
+    .mountains :is(.near, .distant) {
+      animation: ridge-rise linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 640px;
+    }
+  }
+}
+@keyframes ridge-rise {
+  from { transform: translateY(0) }
+  to { transform: translateY(var(--rise)) }
+}
 .scene i {
   position: absolute;
   top: -2%;
