@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { aiError, analyzeTopicOrTranscriptFallback, analyzeYouTubeVideo, isDemo } from './services/aiService'
+import { aiError, assessVideoDifficulty, analyzeTopicOrTranscriptFallback, analyzeYouTubeVideo, isDemo } from './services/aiService'
 import { localId } from './slopes'
 import { updateVideo } from './practice'
 import type { AppSettings, RunChunk, Slope, VideoSource } from './types/skilearn'
@@ -29,14 +29,27 @@ export function useCharting(current: Map<string, Slope>, change: (slope: Slope) 
     if ((run.isAnalyzed || run.checkpoints.length) && !replace) return
     if (isDemo(settings) || video.kind === 'topic' || run.endSec <= run.startSec) return
     return start(run.id, async () => {
-      const checkpoints = await analyzeYouTubeVideo(settings, video.youtubeUrl, slope.title, slope.tier,
-        run, video.isMarathon || video.customChapters, video.customChapters ? run.label : undefined)
+      const lesson = await analyzeYouTubeVideo(settings, video, slope.title, run)
       const latest = current.get(slope.id)
       const source = latest?.videos.find(v => v.id === video.id)
       // A manual edit, duration correction or chapter import wins over a stale response.
       if (!latest || !source || !source.runs.includes(run)) return
-      const updated: RunChunk = { ...run, checkpoints, isAnalyzed: true, source: 'gemini' }
+      const updated: RunChunk = { ...run, ...lesson, isAnalyzed: true, source: 'gemini' }
       change(updateVideo(latest, { ...source, runs: source.runs.map(r => r.id === run.id ? updated : r) }))
+    })
+  }
+
+  function rate(slope: Slope, video: VideoSource, run: RunChunk, settings: AppSettings) {
+    if (isDemo(settings) || video.kind || run.difficulty || pending.current.has(run.id)) return
+    return start('rate-' + run.id, async () => {
+      const difficulty = await assessVideoDifficulty(settings, video, run)
+      const latest = current.get(slope.id)
+      const source = latest?.videos.find(v => v.id === video.id)
+      if (!latest || !source) return
+      const target = source.runs.find(r => r.id === run.id && r.startSec === run.startSec && r.endSec === run.endSec)
+      if (!target || target.difficulty) return
+      // Keep progress or manual edits made while the video was being assessed.
+      change(updateVideo(latest, { ...source, runs: source.runs.map(r => r === target ? { ...r, difficulty } : r) }))
     })
   }
 
@@ -60,5 +73,5 @@ export function useCharting(current: Map<string, Slope>, change: (slope: Slope) 
       change({ ...latest, status: latest.status === 'completed' ? 'active' : latest.status, videos: [...latest.videos, plan], activeVideoIndex: latest.videos.length })
     })
   }
-  return { jobs, chart, topic }
+  return { jobs, chart, rate, topic }
 }

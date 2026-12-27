@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, ChevronDown, CircleCheck, FlagTriangleRight, MessagesSquare, Pencil, Plus, Target } from 'lucide-react'
 import { duration } from '../slopes'
 import type { Checkpoint, RunChunk } from '../types/skilearn'
+import { Tier } from './Difficulty'
 import { GateForm } from './PracticeForms'
 
 export function Trail({ run, gate, select, save, chart, coach, topic, analysis }: {
@@ -17,6 +18,10 @@ export function Trail({ run, gate, select, save, chart, coach, topic, analysis }
     </div>
     {run.source && <p className="source-label">{run.source === 'demo' ? 'Demo · Sample checkpoints' : 'Charted with Gemini'}</p>}
     {!run.source && /^(cube|blender|crane)-run-0$/.test(run.id) && <p className="source-label">Sample lesson · Illustrative timing</p>}
+    {run.difficulty && <details className="level-details">
+      <summary>Gemini rating · <Tier tier={run.difficulty.tier}/></summary>
+      <p>{run.difficulty.reason}</p>
+    </details>}
     {analysis}
     {gate && <div className="progress"><div style={{ width: (done / (run.checkpoints.length || 1)) * 100 + '%' }}/></div>}
     <ol>

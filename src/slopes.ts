@@ -1,4 +1,4 @@
-import type { Slope, VideoSource } from './types/skilearn'
+import type { DifficultyMode, Slope, VideoSource } from './types/skilearn'
 
 export const tiers = { green: 'Beginner', blue: 'Intermediate', diamond: 'Mastery' }
 
@@ -34,12 +34,26 @@ export function makeVideo(title: string, id: string): VideoSource {
   }
 }
 
-export function makeSlope(title: string, tier: Slope['tier'], videoId: string | null): Slope {
+// Older libraries have an explicit slope tier and no per-video preference.
+export function videoMode(slope: Slope, video?: VideoSource): DifficultyMode {
+  return video?.difficultyMode ?? slope.tier
+}
+
+export function cardTier(slope: Slope) {
+  const video = slope.videos[slope.activeVideoIndex]
+  const mode = videoMode(slope, video)
+  if (mode !== 'auto') return mode
+  // Summarize only rated runs. The workspace shows the current run's own rating.
+  return (['diamond', 'blue', 'green'] as const).find(t => video.runs.some(r => r.difficulty?.tier === t))
+}
+
+export function makeSlope(title: string, mode: DifficultyMode, videoId: string | null): Slope {
+  const tier = mode === 'auto' ? 'green' : mode
   const now = new Date().toISOString()
   return {
     id: localId(), title, tier, status: 'active',
     createdAt: now, lastPracticedAt: now, activeVideoIndex: 0,
-    videos: videoId ? [makeVideo(title, videoId)] : [],
+    videos: videoId ? [{ ...makeVideo(title, videoId), difficultyMode: mode }] : [],
   }
 }
 

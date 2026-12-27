@@ -31,7 +31,7 @@ export function VideoForm({ videos, add }: { videos: VideoSource[], add: (video:
     const id = youtubeId(String(data.get('url')))
     if (!id) return setError('Enter a valid YouTube video link.')
     if (videos.some(v => v.youtubeId === id)) return setError('This video is already on this slope.')
-    add(makeVideo(String(data.get('title')).trim() || 'Video ' + (videos.length + 1), id))
+    add({ ...makeVideo(String(data.get('title')).trim() || 'Video ' + (videos.length + 1), id), difficultyMode: 'auto' })
   }}>
     <label>Video title (optional)<input name="title" maxLength={100} placeholder="e.g. Advanced techniques"/></label>
     <label>YouTube URL<input name="url" inputMode="url" required placeholder="https://youtu.be/…"/></label>

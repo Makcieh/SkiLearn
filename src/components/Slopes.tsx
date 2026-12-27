@@ -1,22 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, Check, Clock3, Flag, MountainSnow, Plus, X, Youtube } from 'lucide-react'
+import { ArrowRight, Clock3, Flag, MountainSnow, Plus, X, Youtube } from 'lucide-react'
 import { SkiLift, Reminder, type OpenSlope } from './SkiLift'
-import type { AppSettings, Slope } from '../types/skilearn'
-import { duration, makeSlope, practiceDate, progress, tiers, youtubeId } from '../slopes'
+import type { AppSettings, DifficultyMode, Slope } from '../types/skilearn'
+import { cardTier, duration, makeSlope, practiceDate, progress, videoMode, youtubeId } from '../slopes'
 import { Cover } from './Cover'
 
-export function Tier({ tier }: { tier: Slope['tier'] }) {
-  return <span className="inline-flex items-center gap-2"><span className={'marker '+tier}/>{tiers[tier]}</span>
-}
+import { DifficultyPicker, Tier } from './Difficulty'
 
 function SlopeCard({ slope, open }: { slope: Slope, open: () => void }) {
   const video = slope.videos[slope.activeVideoIndex]
+  const tier = cardTier(slope)
+  const peak = videoMode(slope, video) === 'auto' && video?.runs.length > 1
   const { done, total, percent } = progress(slope)
   const run = video?.runs.findIndex(r => !r.isAnalyzed || r.checkpoints.some(c => !c.completed))
   return <button className="glass slope-card text-left" onClick={open}>
     <div className="cover">
       <Cover slope={slope}/>
-      <span className="tier-label"><Tier tier={slope.tier}/></span>
+      <span className="tier-label">{tier ? <>{peak && 'Peak · '}<Tier tier={tier}/></> : 'Unrated'}</span>
       {video?.isMarathon && <span className="clip-info run"><Flag size={13}/>Run {run < 0 ? video.runs.length : run+1} of {video.runs.length}</span>}
       <span className="clip-info length">
         {video && !video.kind && <Youtube size={15}/>}
@@ -90,9 +90,11 @@ export function Slopes({ slopes, open, create, change, settings }: {
 
 export function NewSlope({ close, save, draft }: { draft?: { title: string, url: string }, close: () => void, save: (s: Slope, notes?: string) => Promise<void> }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [tier, setTier] = useState<Slope['tier']>('green')
+  const [choice, setChoice] = useState<DifficultyMode>()
   const [error, setError] = useState('')
   const [urlText, setUrlText] = useState(draft?.url ?? '')
+  const video = !!urlText.trim()
+  const tier = video ? choice ?? 'auto' : choice && choice !== 'auto' ? choice : 'green'
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     const node = dialog.current!
@@ -128,19 +130,11 @@ export function NewSlope({ close, save, draft }: { draft?: { title: string, url:
         <button type="button" aria-label="Close" onClick={close} disabled={busy}><X size={22}/></button>
       </div>
       <label>Skill name<input name="title" defaultValue={draft?.title} required maxLength={100} placeholder="e.g. Watercolor painting"/></label>
-      <fieldset>
-        <legend>Trail difficulty</legend>
-        <div className="tier-buttons flex flex-wrap gap-2">
-          {(Object.keys(tiers) as Slope['tier'][]).map(t =>
-            <label key={t}><input className="sr-only" type="radio" name="tier" checked={t === tier} onChange={() => setTier(t)}/>
-              <Tier tier={t}/>{tier === t && <Check size={14}/>}
-            </label>)}
-        </div>
-      </fieldset>
       <label>YouTube URL <span className="muted font-normal">(optional)</span>
         <input type="text" inputMode="url" name="url" defaultValue={draft?.url} onChange={e => setUrlText(e.target.value)} placeholder="https://youtu.be/…"/>
-        <span className="muted text-sm font-normal mt-2 block">{urlText.trim() ? 'Gemini analyzes public videos when enabled. You can also add checkpoints by hand.' : 'Leave blank to start in Topic Mode.'}</span>
+        <span className="muted text-sm font-normal mt-2 block">{urlText.trim() ? 'Auto uses Gemini to rate the video during analysis. Without a key, choose a level or leave it unrated.' : 'Leave blank to start in Topic Mode.'}</span>
       </label>
+      <DifficultyPicker value={tier} choose={setChoice} video={video}/>
       {!urlText.trim() && <details className="topic-notes">
         <summary>Start from notes or a transcript</summary>
         <textarea name="notes" rows={4} maxLength={30000} aria-label="Notes or transcript" placeholder="Paste the steps you’d like to practice…"/>
@@ -150,6 +144,7 @@ export function NewSlope({ close, save, draft }: { draft?: { title: string, url:
         const form = e.currentTarget.form!
         const input = form.elements.namedItem('url') as HTMLInputElement
         input.value = ''
+        setUrlText('')
         setError('')
         form.requestSubmit()
       }}>Use Topic Mode</button>}

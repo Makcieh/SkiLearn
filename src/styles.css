@@ -235,3 +235,17 @@ form input::placeholder { color: #a3aec5 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important }
 }
+
+
+.video-levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.video-levels label { min-height: 44px; min-width: 0 }
+.practice .level-button { border: 1px solid #ffffff38; min-height: 40px; padding-inline: 13px }
+.level-button > svg:first-child { color: var(--accent) }
+.level-details { margin-top: 10px; font-size: 13px }
+.level-details summary { padding: 8px 0; cursor: pointer; font-weight: 650 }
+.level-details p, .level-result p { line-height: 1.6; color: #e1edff; overflow-wrap: anywhere }
+.level-result { display: grid; gap: 8px; padding: 14px; background: #101e39b8; border-radius: 14px }
+@media (max-width: 420px) {
+  .tier-buttons.video-levels label { padding-inline: 3px; gap: 3px }
+  .video-levels .inline-flex { gap: 5px }
+}

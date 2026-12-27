@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ListVideo, MountainSnow, Plus, Trophy, Youtube } from 'lucide-react'
 import type { AppSettings, Checkpoint, LodgeNote, PracticeTarget, RunChunk, Slope, VideoSource } from '../types/skilearn'
 import { measureVideo, putGate, updateVideo } from '../practice'
-import { duration, progress, tiers } from '../slopes'
+import { duration, progress } from '../slopes'
+import { DifficultyBadge, DifficultyPanel, Tier } from './Difficulty'
 import { YouTubePracticePlayer, type PlayerHandle } from './YouTubePracticePlayer'
 import { ChapterForm, Drawer, GateForm, VideoForm } from './PracticeForms'
 import { CoachSettings, type Engine } from './CoachSettings'
@@ -27,7 +28,7 @@ interface Props {
 }
 
 const drawers = {
-  settings: 'Set up video analysis', video: 'Add Video', chapters: 'Paste YouTube Chapters',
+  difficulty: 'Difficulty settings', settings: 'Set up video analysis', video: 'Add Video', chapters: 'Paste YouTube Chapters',
   recap: '1-Minute Warm-Up Recap', rechart: 'Re-chart Run', gate: 'Chart checkpoint', coach: 'I’m Stuck (AI Coach)',
 }
 
@@ -57,6 +58,7 @@ export function Practice({ slope, target, capturing, settings, saveEngine, chart
     : undefined
   const planJob = charting.jobs[slope.id]
   const job = run && charting.jobs[run.id]
+  const rating = run && charting.jobs['rate-' + run.id]
   const loading = planJob?.loading || job?.loading
   const demo = isDemo(settings)
   const canChart = run && !topic && run.endSec > run.startSec
@@ -155,7 +157,8 @@ export function Practice({ slope, target, capturing, settings, saveEngine, chart
     <button onClick={back} className="back-link"><ArrowLeft size={17}/>My Slopes</button>
     <div className="practice-title">
       <h1>{slope.title}</h1>
-      <div className="practice-tier"><span className={'marker '+slope.tier}/>{tiers[slope.tier]}</div>
+      {!video || topic ? <div className="practice-tier"><Tier tier={slope.tier}/></div> :
+        <DifficultyBadge slope={slope} video={video} run={run} open={() => setDrawer('difficulty')}/>}
     </div>
     {slope.status === 'completed' && <div className="summit" role="status">
       <Trophy size={21}/><strong>Summit Reached!</strong> {done} of {total} checkpoints complete
@@ -199,6 +202,10 @@ export function Practice({ slope, target, capturing, settings, saveEngine, chart
       <a className="youtube-link" href={video.youtubeUrl} target="_blank" rel="noreferrer">Open on YouTube ↗</a>
     </>}
     {drawer && <Drawer title={drawers[drawer]} close={close}>
+      {drawer === 'difficulty' && video && <DifficultyPanel slope={slope} video={video} run={run} demo={demo}
+        busy={!!(loading || rating?.loading)} error={rating?.error} setup={() => setDrawer('settings')}
+        rate={() => run && charting.rate(slope, video, run, settings)}
+        choose={difficultyMode => change(updateVideo(slope, { ...video, difficultyMode }))}/>}
       {drawer === 'settings' && <CoachSettings settings={settings} save={async patch => {
         await saveEngine(patch)
         if (!patch.demoMode && patch.geminiApiKey) close()

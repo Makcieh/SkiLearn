@@ -11,7 +11,14 @@ export interface Slope {
   activeVideoIndex: number
 }
 
+export type DifficultyMode = 'auto' | Slope['tier']
+export interface Difficulty {
+  tier: Slope['tier']
+  reason: string
+}
+
 export interface VideoSource {
+  difficultyMode?: DifficultyMode
   kind?: 'topic'
   queries?: string[]
   id: string
@@ -25,6 +32,7 @@ export interface VideoSource {
 }
 
 export interface RunChunk {
+  difficulty?: Difficulty
   source?: 'demo' | 'gemini'
   id: string
   label: string

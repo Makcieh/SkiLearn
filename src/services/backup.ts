@@ -16,12 +16,15 @@ const checkpoint = z.strictObject({
   id, title: label, ...interval, instructions: label, keyMoves: z.string().optional(),
   gateCheckDrill: z.string().optional(), completed: z.boolean(), completedAt: date.optional(), progressUpdatedAt: date.optional(),
 })
+const tier = z.enum(['green','blue','diamond'])
 const run = z.strictObject({
+  difficulty: z.strictObject({ tier, reason: label }).optional(),
   id, label, ...interval, source: z.enum(['demo','gemini']).optional(), isAnalyzed: z.boolean(),
   checkpoints: z.array(checkpoint).refine(unique),
 }).refine(r => r.startSec < r.endSec && r.checkpoints.every(c =>
   c.startSec >= r.startSec && c.startSec < c.endSec && c.endSec <= r.endSec))
 const video = z.strictObject({
+  difficultyMode: z.union([tier, z.literal('auto')]).optional(),
   id, title: label, kind: z.literal('topic').optional(), queries: z.array(label).optional(),
   youtubeUrl: z.string(), youtubeId: z.string(), durationSec: seconds, isMarathon: z.boolean(),
   customChapters: z.boolean().optional(), runs: z.array(run).refine(unique),
@@ -33,7 +36,7 @@ const video = z.strictObject({
 })
 const slope = z.strictObject({
   id, title: label, ...changes, lastPracticedAt: date, reminderRestartedAt: date.optional(),
-  tier: z.enum(['green','blue','diamond']), status: z.enum(['active','hibernated','retired','completed']),
+  tier, status: z.enum(['active','hibernated','retired','completed']),
   activeVideoIndex: seconds, videos: z.array(video).refine(unique),
 }).refine(s => s.activeVideoIndex < Math.max(1, s.videos.length))
 const note = z.strictObject({
@@ -132,7 +135,7 @@ export function restore(local: Library, incoming: Backup, mode: 'merge' | 'repla
         // Different devices may practice different gates, or undo a completion.
         // Keep the latest explicit toggle without undoing a later time edit.
         const earlier = new Map(prior.checkpoints.map(c => [c.id, c]))
-        return { ...r, checkpoints: r.checkpoints.map(c => {
+        return { ...r, difficulty: r.difficulty ?? prior.difficulty, checkpoints: r.checkpoints.map(c => {
           const previous = earlier.get(c.id)
           if (!previous || progressTime(previous) <= progressTime(c)) return c
           return { ...c, completed: previous.completed, completedAt: previous.completedAt,

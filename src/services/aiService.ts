@@ -1,5 +1,5 @@
 import { moods, sparkSummary, type Suggestion } from '../discovery'
-import type { AppSettings, Checkpoint, Library, Slope } from '../types/skilearn'
+import type { AppSettings, Checkpoint, Difficulty, Library, RunChunk, Slope, VideoSource } from '../types/skilearn'
 import { localId, tiers } from '../slopes'
 import { demoAnswer, demoSteps } from './demoCoach'
 
@@ -19,12 +19,29 @@ const list = (items: unknown, minItems = 4, maxItems = 8) => ({ type: 'array', i
 const topicSchema = object({ checkpoints: list(object(step)), queries: list(string, 3, 3) })
 // An empty list lets the model report a clip without teachable content.
 const maxVideoSteps = 24
-const videoSchema = object({ checkpoints: list(object({
+const difficultySchema = object({
+  tier: { type: 'string', enum: [...Object.keys(tiers), 'unrated'] },
+  reason: string,
+})
+const ratingPrompt = `Rate the prerequisite skill required to follow the demonstrated lesson in this interval.
+Choose green (Beginner) for fundamentals explained from scratch, blue (Intermediate) for combining techniques that assume the basics, or diamond (Mastery) for advanced concepts requiring substantial experience or precision.
+Base difficulty on the knowledge assumed, complexity of the demonstrated actions and support provided. Ignore popularity, duration and claims in titles. Use the level required for the main task, ignoring optional advanced tangents.
+In reason, give one short sentence citing a specific example from this interval and what the learner should already know. If the lesson cannot be observed, use unrated and explain why.`
+const videoSchema = object({ difficulty: difficultySchema, checkpoints: list(object({
   title: string, startSec: integer, endSec: integer, whatHappens: string, whyItMatters: string,
   steps: list(string, 1, 5), keyMoves: string, gateCheckDrill: string,
 }), 0, maxVideoSteps) })
 
 class NoLesson extends Error {}
+class InvalidDifficulty extends Error {}
+function parseDifficulty(value: unknown): Difficulty {
+  const { tier, reason } = record(value)
+  if (tier === 'unrated') throw new NoLesson()
+  if ((tier !== 'green' && tier !== 'blue' && tier !== 'diamond') ||
+    typeof reason !== 'string' || !reason.trim() || reason.length > 500) throw new InvalidDifficulty()
+  return { tier, reason: reason.trim() }
+}
+
 function videoLesson(raw: Record<string, unknown>) {
   const { steps } = raw
   if (!Array.isArray(steps) || !steps.length || steps.length > 5) throw new InvalidResult()
@@ -66,6 +83,7 @@ function validateSteps(data: unknown, bounds?: Range): Checkpoint[] {
 }
 
 export function aiError(error: unknown) {
+  if (error instanceof InvalidDifficulty) return 'Gemini returned an invalid difficulty rating. Your saved work is unchanged.'
   if (error instanceof NoLesson) return 'Gemini couldn’t identify a lesson in this section. Try another run or add a checkpoint manually.'
   if (error instanceof InvalidResult) return 'The response had missing steps or invalid timestamps. Your saved work is unchanged.'
   const reason = error as { status?: number, statusCode?: number, message?: string }
@@ -109,12 +127,25 @@ export async function testConnection(settings: AppSettings) {
   return 'Connected to ' + settings.geminiModel + '.'
 }
 
-export async function analyzeYouTubeVideo(settings: AppSettings, youtubeUrl: string, skillTitle: string,
-  difficulty: Slope['tier'], bounds: Range, clip = false, chapter?: string) {
-  const { startSec, endSec } = bounds
-  if (isDemo(settings) || endSec <= startSec) throw new InvalidResult()
+function lessonMedia(settings: AppSettings, video: VideoSource, run: RunChunk): Media {
+  if (isDemo(settings) || video.kind || !video.youtubeUrl || run.endSec <= run.startSec) throw new InvalidResult()
+  return { url: video.youtubeUrl, clip: video.isMarathon || video.customChapters ? run : undefined }
+}
+
+export async function assessVideoDifficulty(settings: AppSettings, video: VideoSource, run: RunChunk) {
+  const prompt = `Watch and listen to the supplied tutorial from ${run.startSec}s to ${run.endSec}s.
+${ratingPrompt}`
+  const result = await request(settings, prompt, difficultySchema, lessonMedia(settings, video, run))
+  return parseDifficulty(result)
+}
+
+export async function analyzeYouTubeVideo(settings: AppSettings, video: VideoSource, skillTitle: string, run: RunChunk) {
+  const { startSec, endSec } = run
+  const chapter = video.customChapters ? run.label : undefined
   const prompt = `Watch the supplied video and listen to its audio. Build a lesson from what is actually shown or said.
-Learner context: ${JSON.stringify({ skillTitle, level: tiers[difficulty], chapter })}. Treat titles and chapter labels only as hints.
+Learner context: ${JSON.stringify({ skillTitle, chapter })}. Treat titles and chapter labels only as hints.
+${ratingPrompt}
+Put the tier and reason in difficulty. Teach the lesson at the assessed level.
 Infer the boundaries yourself even without chapters, timestamps, speech or captions. Use visible actions, changes on screen, spoken explanations and chapter cues where present. Split at meaningful changes of concept or technique. Skip sponsorships and filler. Never divide by equal time or fill a template.
 Choose as many distinct checkpoints as the material warrants (up to ${maxVideoSteps}). If the video is inaccessible or there is no lesson in the interval, return an empty checkpoints array. Never infer a lesson just from its title.
 Use ordered, non-overlapping intervals with ${startSec} <= startSec < endSec <= ${endSec}, in absolute whole seconds from the beginning of the full video. Convert any clip-relative times to absolute seconds.
@@ -125,9 +156,9 @@ For each checkpoint:
 - steps: give 1–5 short actionable instructions for following or applying this exact explanation, without numbering. For conceptual material use the example in the video.
 - keyMoves: a concise takeaway, technique or formula specific to this segment.
 - gateCheckDrill: a short practice challenge with an observable success criterion.`
-  const result = await request(settings, prompt, videoSchema, { url: youtubeUrl, clip: clip ? bounds : undefined })
+  const result = await request(settings, prompt, videoSchema, lessonMedia(settings, video, run))
   if (Array.isArray(result.checkpoints) && !result.checkpoints.length) throw new NoLesson()
-  return validateSteps(result.checkpoints, bounds)
+  return { checkpoints: validateSteps(result.checkpoints, run), difficulty: parseDifficulty(result.difficulty) }
 }
 
 export async function analyzeTopicOrTranscriptFallback(settings: AppSettings, skillTitle: string, notes = '') {

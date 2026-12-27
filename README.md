@@ -17,7 +17,7 @@ On your first visit, a short tour introduces slopes, lets you try a practice loo
 3. Tap the notebook icon to save a tip at the current second. Later, open **Lodge** and select the timestamp to return to that moment.
 4. Choose **Mark Complete** when you’re ready. Your progress is saved automatically.
 
-To practice your own skill, select **Chart New Slope**, give it a name, pick a difficulty, and paste a YouTube link. Leave the link blank for **Topic Mode**, where you can start from a goal, notes, or a transcript.
+To practice your own skill, select **Chart New Slope**, give it a name, paste a YouTube link, and leave difficulty on **Auto** or pick your own level. Leave the link blank for **Topic Mode**, where you can start from a goal, notes, or a transcript.
 
 ### Analyze a tutorial without chapters
 
@@ -37,6 +37,12 @@ Successful analysis is stored locally with the run. Reopening it uses that saved
 | **Lodge** | Search timestamp notes and ideas called *Sparks*. Use **+** anywhere to capture an idea, then **Turn into Slope** when you want to try it. |
 | **Discover** | Find ideas based on your skills and Sparks. Pick a short weekend project, a craft, or a longer challenge. |
 | **Basecamp** | Change the sky theme, configure coaching, and export or restore your library. |
+
+### How difficult is this video?
+
+**Auto** asks Gemini to assess the skills a lesson assumes and the techniques it demonstrates in the same request that creates your checkpoints. Expand **Gemini rating** in the trail to see why the lesson is rated Beginner, Intermediate or Mastery. With no analysis yet, Auto shows **Unrated**.
+
+Tap the difficulty badge next to a lesson title to change the level for that video. For older videos, choose **Rate this video** to get a recommendation without replacing checkpoints or progress. Select **Auto** to use that rating in the badge. Each run of a longer course gets its own assessment. In Auto, the slope card shows the highest rating among assessed runs of the active video.
 
 ### Long tutorials and returning to practice
 

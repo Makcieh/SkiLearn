@@ -7,6 +7,7 @@ const click = (page, name) => button(page, name).click()
 const open = (page, title) => page.locator('.slope-card').filter({ hasText: title }).click()
 const runs = page => page.getByRole('group', {name: 'Runs'}).getByRole('button')
 const endpoint = 'https://generativelanguage.googleapis.com/**'
+const difficulty = {tier:'blue', reason:'The artist combines perspective and shading without reviewing either technique.'}
 const fixtureKey = 'test-only-nonsecret'
 
 async function create(page, title, video = '') {
@@ -94,8 +95,10 @@ test('no key keeps new videos and runs manual, without simulated timings', async
   const requests = await intercept(page, () => 500)
   await create(page,'Latte art','12345678901')
   await expect(button(page,'Set up Gemini')).toBeVisible()
+  await expect(page.locator('.practice-tier')).toHaveText('Rate difficulty')
   await expect(page.locator('.gate-title')).toHaveCount(0)
   await page.reload()
+  await expect(page.locator('.slope-card').filter({hasText:'Latte art'})).toContainText('Unrated')
   await open(page,'Latte art')
   await expect(button(page,'Chart checkpoint')).toBeVisible()
   await expect(page.locator('.gate-title')).toHaveCount(0)
@@ -159,7 +162,7 @@ test('existing sample upgrade preserves edits after errors and caches a real res
   await click(page,'Replace checkpoints')
   await expect(page.getByRole('alert')).toContainText('limit')
   await expect(page.getByText('Completed · Undo')).toBeVisible()
-  result = {checkpoints:[steps()[0], {...steps()[1],startSec:34,endSec:89}]}
+  result = {difficulty, checkpoints:[steps()[0], {...steps()[1],startSec:34,endSec:89}]}
   await click(page,'Retry analysis')
   await click(page,'Replace checkpoints')
   await expect(page.locator('.gate-title')).toHaveCount(2)
@@ -189,7 +192,7 @@ test('empty or incomplete analysis stays empty, then a chapter supports more tha
   await click(page,'Paste YouTube Chapters')
   await page.getByLabel('Chapter timestamps').fill('00:00 Intro\n01:30 Wing shape')
   await click(page,'Apply chapters')
-  result = {checkpoints:[...steps(90),...steps(130),...steps(170)]}
+  result = {difficulty, checkpoints:[...steps(90),...steps(130),...steps(170)]}
   await runs(page).last().click()
   await expect(page.locator('.gate-title')).toHaveCount(12)
   expect(calls.at(-1).input[0].processing).toEqual({type:'static',start_offset:'90s',end_offset:'2700s'})
@@ -202,7 +205,7 @@ test('real SDK serializes clips, uncut video, history and stateless responses', 
     if (schema.status) return {status:'ready'}
     if (schema.answer) return {answer:'Try a smaller motion.',caution:false}
     if (schema.summary) return {summary:'Remember the first step.'}
-    return {checkpoints:steps(req.input[0].processing?.start_offset ? 1800 : 0)}
+    return {difficulty, checkpoints:steps(req.input[0].processing?.start_offset ? 1800 : 0)}
   })
   await enable(page)
   await page.reload()
@@ -301,4 +304,96 @@ test('pasted topic notes and a blocked embed can both start a separate plan', as
   await expect(page.locator('.recommendations a')).toHaveCount(3)
   await expect(page.getByRole('group',{name:'Videos'}).getByRole('button')).toHaveCount(2)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+
+
+test('automatic difficulty, explanation, manual override and independent video ratings', async ({page},info) => {
+  await page.setViewportSize({width:360,height:800})
+  const calls = await intercept(page, req => ({
+    checkpoints:steps(),
+    difficulty:req.input[0].uri.endsWith('12345678901') ? difficulty :
+      {tier:'diamond', reason:'The final sequence requires precise control.'},
+  }))
+  await enable(page)
+  await click(page,'Slopes')
+  await click(page,'Chart New Slope')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Skill name').fill('Drawing')
+  await dialog.getByLabel(/YouTube URL/).fill('https://youtu.be/12345678901')
+  await expect(dialog.getByRole('radio',{name:'Auto'})).toBeChecked()
+  await page.screenshot({path:info.outputPath('auto.png')})
+  await click(dialog,'Chart New Slope')
+  const badge = page.locator('.practice-tier')
+  await expect(badge).toHaveText('Intermediate')
+  expect(calls).toHaveLength(1)
+  expect(calls[0].input.at(-1).text).not.toContain('"level"')
+  await page.locator('.level-details summary').click()
+  await expect(page.getByText(difficulty.reason)).toBeVisible()
+  await badge.click()
+  await page.screenshot({path:info.outputPath('rating.png')})
+  await dialog.getByText('Beginner',{exact:true}).click()
+  await click(dialog,'Close')
+  await expect(badge).toHaveText('Beginner')
+  await click(page,'My Slopes')
+  await page.reload()
+  await expect(page.locator('.slope-card').filter({hasText:'Drawing'})).toContainText('Beginner')
+  await open(page,'Drawing')
+  await expect(badge).toHaveText('Beginner')
+  await click(page,'Add Video')
+  await dialog.getByLabel('YouTube URL').fill('https://youtu.be/ABCDEFGHIJK')
+  await click(dialog,'Add Video')
+  await expect(badge).toHaveText('Mastery')
+  await runs(page).nth(1).click()
+  await expect(page.getByRole('alert')).toContainText('invalid timestamps')
+  await expect(badge).toHaveText('Rate difficulty')
+  await runs(page).first().click()
+  await expect(badge).toHaveText('Mastery')
+  await click(page,'Drawing')
+  await expect(badge).toHaveText('Beginner')
+  await badge.click()
+  await dialog.getByText('Auto',{exact:true}).click()
+  await click(dialog,'Close')
+  await expect(badge).toHaveText('Intermediate')
+  await click(page,'My Slopes')
+  await expect(page.locator('.slope-card').filter({hasText:'Drawing'})).toContainText('Intermediate')
+  expect(calls).toHaveLength(3)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+
+test('rating an old run is non-destructive and validates the response',async ({page}) => {
+  let result = {tier:'advanced',reason:'Unrecognized'}
+  const calls = await intercept(page, () => result)
+  await enable(page)
+  await click(page,'Slopes')
+  await open(page,'Blender')
+  await click(page,'Mark Complete')
+  await click(page,'End minus 5 seconds')
+  const original = await page.locator('.gate-title').allTextContents()
+  const badge = page.locator('.practice-tier')
+  await badge.click()
+  await click(page,'Rate this run')
+  await expect(page.getByRole('alert')).toContainText('invalid difficulty')
+  result = {tier:'green', reason:'The instructor demonstrates every mouse gesture from scratch.'}
+  await click(page,'Rate this run')
+  await expect(page.locator('.level-result')).toContainText(result.reason)
+  expect(calls.at(-1).input[0].processing).toMatchObject({start_offset:'0s',end_offset:'1800s'})
+  await expect(badge).toHaveText('Intermediate')
+  await page.getByRole('dialog').getByText('Auto',{exact:true}).click()
+  await click(page,'Close')
+  await page.reload()
+  await open(page,'Blender')
+  await expect(badge).toHaveText('Beginner')
+  expect(await page.locator('.gate-title').allTextContents()).toEqual(original)
+  await expect(page.getByText('Completed · Undo')).toBeVisible()
+  expect(calls).toHaveLength(2)
+  await click(page,'My Slopes')
+  await click(page,'Basecamp')
+  const pending = page.waitForEvent('download')
+  await click(page,'Export Backup')
+  const file = await pending
+  const {readFile} = await import('node:fs/promises')
+  const backup = JSON.parse(await readFile(await file.path(),'utf8'))
+  const video = backup.slopes.find(s => s.id === 'blender').videos[0]
+  expect(video.difficultyMode).toBe('auto')
+  expect(video.runs[0].difficulty).toEqual(result)
 })

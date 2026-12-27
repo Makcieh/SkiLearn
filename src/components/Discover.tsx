@@ -4,7 +4,7 @@ import { moods, suggestions, type Suggestion } from '../discovery'
 import { aiError, isDemo, refreshSuggestions } from '../services/aiService'
 import { makeSlope } from '../slopes'
 import type { Library, Slope } from '../types/skilearn'
-import { Tier } from './Slopes'
+import { Tier } from './Difficulty'
 
 function SkillCard({ skill, start, busy }: { skill: Suggestion, start: () => void, busy: boolean }) {
   const icon = /cube|cubing/i.test(skill.title) ? Box : /coffee|latte|espresso/i.test(skill.title) ? Coffee :
