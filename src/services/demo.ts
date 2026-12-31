@@ -58,6 +58,7 @@ export function demoLibrary(): Library {
     gate('Finish the neck and tail', 390, 545, 'Reverse fold each narrow tip upward. Fold the beak down and gently spread the wings.', 'Inside reverse fold', 'Balance the crane on a flat surface.'),
   ])
   return {
+    goals: [],
     slopes: [cube, blender, crane],
     notes: [
       { id: 'corner', type: 'timestamp', content: 'Keep white on the bottom for the corner moves.', slopeId: cube.id, videoId: cube.videos[0].id, timestampSec: 134, createdAt: ago(0) },

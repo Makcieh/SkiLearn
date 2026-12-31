@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, CloudSun, Compass, House, LaptopMinimalCheck, Map as MapIcon, MountainSnow, TentTree } from 'lucide-react'
+import { Check, ChevronDown, CloudSun, Compass, House, LaptopMinimalCheck, Map as MapIcon, MountainSnow, TentTree, Target } from 'lucide-react'
 import type { Library, LodgeNote, PracticeTarget, Slope } from './types/skilearn'
 import { skies, useSky, type Sky, type Theme } from './sky'
 import { storageService } from './services/storageService'
@@ -7,6 +7,7 @@ import { version } from '../package.json'
 import { Onboarding } from './components/Onboarding'
 import { Landscape } from './components/Landscape'
 import { DeleteSlope } from './components/DeleteSlope'
+import { Goals } from './components/Goals'
 import { Slopes } from './components/Slopes'
 import { Practice } from './components/Practice'
 import { Lodge, NoteDialog, SparkButton } from './components/Lodge'
@@ -19,14 +20,15 @@ import './coach.css'
 import './lodge.css'
 import { BackupPanel } from './components/BackupPanel'
 import './basecamp.css'
+import './goals.css'
 
-const tabs = { Slopes: MountainSnow, Lodge: House, Discover: Compass, Basecamp: TentTree }
+const tabs = { Goals: Target, Slopes: MountainSnow, Lodge: House, Discover: Compass, Basecamp: TentTree }
 type Tab = keyof typeof tabs
 const tabNames = Object.keys(tabs) as Tab[]
 
 function Navigation({ current, navigate }: { current: Tab, navigate: (tab: Tab) => void }) {
   return <aside>
-    <button className="brand" onClick={() => { navigate('Slopes'); window.scrollTo(0, 0) }}><img src="/peak.svg" alt=""/>SkiLearn</button>
+    <button className="brand" onClick={() => { navigate('Goals'); window.scrollTo(0, 0) }}><img src="/peak.svg" alt=""/>SkiLearn</button>
     <nav aria-label="Main">
       {tabNames.map(tab => {
         const Icon = tabs[tab]
@@ -74,7 +76,7 @@ export default function App() {
   const charting = useCharting(current.current, change)
   const [failed, setFailed] = useState(false)
   const [warning, setWarning] = useState('')
-  const [tab, setTab] = useState<Tab>('Slopes')
+  const [tab, setTab] = useState<Tab>(() => location.hash === '#slopes' || location.pathname === '/slopes' ? 'Slopes' : 'Goals')
   const [practiceLocation, setPractice] = useState<{ id: string, target?: PracticeTarget }>()
   const practice = library?.slopes.find(s => s.id === practiceLocation?.id)
   const [revision, setRevision] = useState(0)
@@ -114,6 +116,9 @@ export default function App() {
 
   function navigate(next: Tab) {
     setPractice(undefined)
+    if (next === 'Goals' || next === 'Slopes') {
+      history.replaceState(null, '', next === 'Goals' ? '/' : '/#slopes')
+    }
     setTab(next)
   }
 
@@ -183,7 +188,7 @@ export default function App() {
     const index = slope.videos.findIndex(v => v.id === target?.videoId)
     if (index >= 0 && index !== slope.activeVideoIndex) change({ ...slope, activeVideoIndex: index })
     else if (slope !== current.current.get(slope.id)) change(slope)
-    setTab('Slopes')
+    navigate('Slopes')
     setPractice({ id: slope.id, target })
   }
 
@@ -207,6 +212,10 @@ export default function App() {
         <header><SkyButton resolved={sky} selected={selected} choose={choose}/></header>
         {warning && <p role="alert">{warning}</p>}
         {practice ? <Practice requestDelete={setDeleteId} saveEngine={saveEngine} key={practice.id} slope={practice} capturing={capture} target={practiceLocation?.target} settings={library.settings} charting={charting} change={change} saveNote={saveNote} back={() => navigate('Slopes')}/> :
+          tab === 'Goals' ? <Goals library={library} save={async (previous, next) => {
+            const goals = await storageService.saveGoal(previous, next)
+            setLibrary(prev => prev && { ...prev, goals })
+          }}/> :
           tab === 'Slopes' ? <Slopes requestDelete={setDeleteId} slopes={library.slopes} settings={library.settings} open={open} create={create} change={change}/> :
           tab === 'Basecamp' ? <>
             <div className="camp-heading">

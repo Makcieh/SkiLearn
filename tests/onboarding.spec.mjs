@@ -5,9 +5,9 @@ const tour = page => page.getByRole('dialog')
 const first = 'Welcome to SkiLearn'
 
 async function checkHome(page) {
-  await expect(page.getByRole('heading',{name:'My Slopes'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'My Goals'})).toBeVisible()
   await expect(tour(page)).toHaveCount(0)
-  await expect(page.locator('.slope-card')).toHaveCount(3)
+  await expect(page.getByRole('button',{name:'Create goal'})).toBeVisible()
 }
 
 for (const width of [360, 390, 1280]) {
@@ -26,9 +26,9 @@ for (const width of [360, 390, 1280]) {
     for (const step of [1,2,3]) {
       await expect(dialog).toContainText('Step ' + step + ' of 3')
       if (step === 2) {
-        await click(page, 'Try A–B')
-        await expect(dialog.getByRole('button',{name:'Loop on'})).toHaveAttribute('aria-pressed','true')
-        await expect(dialog.locator('.tour-track span')).toHaveCSS('animation-name',width===360?'none':'practice-loop')
+        await click(page, 'Check off a step')
+        await expect(dialog.getByRole('button',{name:'Step complete'})).toHaveAttribute('aria-pressed','true')
+        await expect(dialog.getByText('1 of 2 steps')).toBeVisible()
       }
       await page.screenshot({path:info.outputPath('step-'+step+'.png')})
       expect(await dialog.evaluate(node=>node.scrollWidth-node.clientWidth)).toBe(0)
@@ -39,7 +39,7 @@ for (const width of [360, 390, 1280]) {
     await click(page,'Back')
     await expect(dialog).toContainText('Step 2 of 3')
     await click(page,'Next')
-    await click(page,'Explore slopes')
+    await click(page,'Explore goals')
     await checkHome(page)
     await page.reload()
     await checkHome(page)

@@ -83,7 +83,26 @@ export interface AppSettings {
   lastBackupAt?: string
 }
 
+export interface GoalStep {
+  id: string
+  title: string
+  updatedAt: string
+  completedAt?: string
+}
+
+export interface Goal {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+  targetDate?: string
+  // Goals without steps can be checked off directly.
+  completedAt?: string
+  steps: GoalStep[]
+}
+
 export interface Library {
+  goals: Goal[]
   slopes: Slope[]
   notes: LodgeNote[]
   settings: AppSettings

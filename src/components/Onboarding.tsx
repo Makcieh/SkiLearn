@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, HardDrive, Repeat2, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, HardDrive, ListChecks, Sparkles } from 'lucide-react'
 import './onboarding.css'
 
 const stops = [
   { heading: 'Welcome to SkiLearn', sky: ['#5b5694', '#f39c8d', '#ffda9a'], ridge: '#68618e', trees: '#302f58' },
-  { heading: 'Practice one step at a time', sky: ['#3073ab', '#90cadf', '#e4faf8'], ridge: '#4e80a3', trees: '#1a3d63' },
-  { heading: 'Pick up where you left off', sky: ['#142342', '#317084', '#88ddbf'], ridge: '#335573', trees: '#142541' },
+  { heading: 'Check off each step', sky: ['#3073ab', '#90cadf', '#e4faf8'], ridge: '#4e80a3', trees: '#1a3d63' },
+  { heading: 'See what you’ve achieved', sky: ['#142342', '#317084', '#88ddbf'], ridge: '#335573', trees: '#142541' },
 ]
 
 function TourScene({ step }: { step: number }) {
@@ -58,15 +58,15 @@ function TourScene({ step }: { step: number }) {
   </svg>
 }
 
-function LoopPreview() {
-  const [looping, setLooping] = useState(false)
+function ChecklistPreview() {
+  const [done, setDone] = useState(false)
   return <div className="tour-demo">
-    <button type="button" aria-pressed={looping} onClick={() => setLooping(!looping)}>
-      <Repeat2 size={17}/>{looping ? 'Loop on' : 'Try A–B'}
+    <button type="button" aria-pressed={done} onClick={() => setDone(!done)}>
+      <ListChecks size={17}/>{done ? 'Step complete' : 'Check off a step'}
     </button>
     <div className="tour-timeline">
-      <div className="tour-track"><span/></div>
-      <div><span>00:15</span><span>00:20</span></div>
+      <div className="tour-track"><span style={{ width: done ? '50%' : '0%' }}/></div>
+      <div>{done ? 1 : 0} of 2 steps</div>
     </div>
   </div>
 }
@@ -99,17 +99,17 @@ export function Onboarding({ replay, close }: { replay: boolean, close: () => vo
       </div>
       <h2 id="tour-title" tabIndex={-1} ref={title}>{stops[step].heading}</h2>
       <div id="tour-copy">
-        {step === 0 && <p>Each skill is a <strong>slope</strong>. Try a sample lesson or choose <strong>Chart New Slope</strong> to start with a YouTube link or a topic.</p>}
-        {step === 1 && <p>Choose a <strong>checkpoint</strong> to jump to that part of a video. Turn on <strong>A–B</strong> to repeat just that step. Try the sample loop below.</p>}
-        {step === 2 && <p>Tap <strong>+</strong> to save an idea or use the notebook during a video. In <strong>Lodge</strong>, tap a timestamp to jump back to that moment.</p>}
+        {step === 0 && <p>Start with a <strong>goal</strong> you care about, like launching a portfolio. Add a checklist and an optional target date.</p>}
+        {step === 1 && <p>Try checking off a step below. Finish your checklist to reach your goal, or mark a single goal achieved in one tap.</p>}
+        {step === 2 && <p>Open <strong>Goals → Achievements</strong> to look back at the goals, checklist steps and practice checkpoints you’ve finished.</p>}
       </div>
-      {step === 0 && <div className="tour-tip"><Sparkles size={20}/><span>Try the sample lessons or connect the built-in coach in Basecamp to analyze your own videos.</span></div>}
-      {step === 1 && <LoopPreview/>}
+      {step === 0 && <div className="tour-tip"><Sparkles size={20}/><span>Goals work offline. For guided practice, open Slopes. Keep ideas and notes in Lodge.</span></div>}
+      {step === 1 && <ChecklistPreview/>}
       {step === 2 && <div className="tour-tip"><HardDrive size={20}/><span>Your progress stays in this browser. Export a backup in <strong>Basecamp</strong> to take it with you.</span></div>}
       <div className="tour-actions">
         {step > 0 && <button className="secondary" onClick={() => setStep(step-1)}><ArrowLeft size={17}/>Back</button>}
         <button className="primary" onClick={() => last ? close() : setStep(step+1)}>
-          {last ? replay ? 'Finish tour' : 'Explore slopes' : 'Next'}
+          {last ? replay ? 'Finish tour' : 'Explore goals' : 'Next'}
           {last && replay ? <Check size={18}/> : <ArrowRight size={18}/>}
         </button>
       </div>

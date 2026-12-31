@@ -1,7 +1,7 @@
 {
   "name": "SkiLearn",
   "short_name": "SkiLearn",
-  "description": "Practice skills one checkpoint at a time.",
+  "description": "Set goals, check off steps and track your achievements.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

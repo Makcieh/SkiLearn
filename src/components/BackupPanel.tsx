@@ -92,7 +92,7 @@ export function BackupPanel({ library, pending, backedUp, restored }: Props) {
   return <section className="glass panel backup">
     <h2><HardDrive size={23}/>Local storage</h2>
     <dl>
-      {[[library.slopes.length,'Slopes'], [countRuns(library),'Cached AI runs'], [library.notes.length,'Lodge notes']].map(([n,label]) =>
+      {[[library.slopes.length,'Slopes'], [countRuns(library),'Cached AI runs'], [library.notes.length,'Lodge notes'], [library.goals.length,'Goals']].map(([n,label]) =>
         <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}
     </dl>
     <span className={'backup-age' + (days === null || days >= 14 ? ' due' : '')}>
@@ -124,8 +124,9 @@ export function BackupPanel({ library, pending, backedUp, restored }: Props) {
         <h2 id="restore-heading">{isReset ? 'Reset to Demo Data?' : 'Restore Backup'}</h2>
         <button className="icon-btn" aria-label="Close" disabled={busy} onClick={() => setPreview(undefined)}><X size={19}/></button>
       </div>
-      {isReset ? <p>This permanently replaces all slopes, progress, notes and settings on this device with the original examples. Your local API key will be removed. Export a backup first if you want to keep your work.</p> : <>
+      {isReset ? <p>This permanently replaces all goals, slopes, progress, notes and settings on this device with the original examples. Your local API key will be removed. Export a backup first if you want to keep your work.</p> : <>
         <p>Found {preview.slopes.length} slope{preview.slopes.length === 1 ? '' : 's'}, {preview.notes.length} Lodge note{preview.notes.length === 1 ? '' : 's'} and {cached} cached AI run{cached === 1 ? '' : 's'}.</p>
+        <p>{preview.goals.length} personal goal{preview.goals.length === 1 ? '' : 's'} with {preview.goals.reduce((sum, g) => sum + g.steps.length, 0)} checklist steps.</p>
         <small className="muted">Saved {new Date(preview.exportedAt).toLocaleString()}</small>
         <fieldset disabled={busy}>
           <legend className="sr-only">Restore method</legend>

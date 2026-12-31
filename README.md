@@ -1,12 +1,21 @@
 # <img src="public/icon-192.png" width="40" height="40" alt=""> SkiLearn
 
-Turn a YouTube tutorial into a practice routine. Loop the part you’re working on, save a note at the exact second, and pick up at your next checkpoint when you come back.
+Set a personal goal, break it into a checklist and see what you’ve achieved. If you’re learning a skill, add an optional YouTube tutorial and save practice notes alongside your goals.
 
-**[Open SkiLearn](https://skilearn.maxxfrio123.workers.dev/)** · [Try a lesson](#try-a-lesson) · [Transfer your progress](#transfer-your-progress) · [Run locally](#run-locally)
+**[Open SkiLearn](https://skilearn.maxxfrio123.workers.dev/)** · [Set a goal](#set-a-goal) · [Try a lesson](#try-a-lesson) · [Transfer your progress](#transfer-your-progress) · [Run locally](#run-locally)
 
 **Version 0.9.2** · No sign-up or API key is needed to try it. SkiLearn starts in Demo Mode and saves your work in this browser.
 
-[![SkiLearn in the Alto Sunset theme showing progress on the cube, Blender, and origami lessons](docs/slopes.png)](https://skilearn.maxxfrio123.workers.dev/)
+[![SkiLearn showing a portfolio goal, its checklist and recent achievements](docs/goals.png)](https://skilearn.maxxfrio123.workers.dev/goals)
+
+## Set a goal
+
+1. Start on **Goals** and enter something you want to achieve. For example, try *Launch my design portfolio*.
+2. Add one step per line, such as *Choose three projects*, *Write a case study* and *Publish the site*. Pick a target date if you like and choose **Create goal**.
+3. Check off each step as you go. Completing the last step completes the goal. For a goal with no steps, use **Mark goal achieved**. Uncheck a step or add another to reopen a goal.
+4. Select **Achievements** to search your dated record of finished goals, steps, slopes and practice checkpoints. The prechecked sample steps are excluded. The list reflects current progress, so undoing or deleting work removes its entries.
+
+Use **New goal** for another goal. With multiple goals you can filter by **In progress** or **Achieved**. **Edit** lets you rename a goal, change the date, edit or remove steps and delete a goal after confirmation. Goals work offline and stay in this browser until you transfer them with a Basecamp backup.
 
 ## What's new in 0.9.2
 
@@ -16,7 +25,7 @@ Turn a YouTube tutorial into a practice routine. Loop the part you’re working 
 
 ## Try a lesson
 
-On your first visit, a short tour introduces slopes, lets you try a practice loop, and shows where to find saved notes. Choose **Skip tour** to start immediately. Open **Basecamp → Replay tour** any time to see it again.
+On your first visit, a short tour introduces goals, checklists and achievements. Choose **Skip tour** to start immediately. Open **Basecamp → Replay tour** any time to see it again.
 
 1. Open **Slopes** and select **Solve a 3x3 Rubik’s Cube**. A *slope* is a skill you’re learning.
 2. Select **Finish the middle layer** in the checkpoint trail. Press **Play**, then **A–B** to repeat that step. Slow the video down or use **Edit times** to fine-tune the loop.
@@ -45,6 +54,7 @@ Use the trash icon on a card in **My Slopes** or **Delete slope** in the practic
 
 | Tab | What you can do |
 | --- | --- |
+| **Goals** | Plan your next steps, check progress and look back at your achievements. |
 | **Slopes** | Track skills, add multiple videos, and practice individual checkpoints. Green circles mark beginner skills, blue squares mark intermediate skills, and black diamonds mark mastery. |
 | **Lodge** | Search timestamp notes and ideas called *Sparks*. Use **+** anywhere to capture an idea, then **Turn into Slope** when you want to try it. |
 | **Discover** | Find ideas based on your skills and Sparks. Pick a short weekend project, a craft, or a longer challenge. |
@@ -79,7 +89,7 @@ Shortcuts work when the video is ready and you’re outside a text field or dial
 
 **Your library is local to this browser and site address.** It lives in IndexedDB. A different device, browser, or address starts with its own library. Clearing site data or closing a private browsing session can remove your work.
 
-1. On the original device, go to **Basecamp → Local storage → Export Backup**. Keep the downloaded `skilearn-backup-YYYY-MM-DD.json` file private. It contains your notes, links, checkpoints, progress, and preferences in plain text. The Gemini API key is excluded.
+1. On the original device, go to **Basecamp → Local storage → Export Backup**. Keep the downloaded `skilearn-backup-YYYY-MM-DD.json` file private. It contains your goals, checklists, notes, links, checkpoints, progress, and preferences in plain text. The Gemini API key is excluded.
 2. On the new device, open [SkiLearn](https://skilearn.maxxfrio123.workers.dev/), choose **Restore Backup**, select the file, and check the preview.
 3. Choose **Merge** to add missing items and keep newer progress and local settings. Choose **Replace All** to overwrite the library and preferences with the backup. Both options keep any key already saved on the receiving device.
 

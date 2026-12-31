@@ -1,4 +1,4 @@
-import type { AppSettings, Library, LodgeNote, Slope } from '../types/skilearn'
+import type { AppSettings, Goal, Library, LodgeNote, Slope } from '../types/skilearn'
 import { demoLibrary } from './demo'
 
 let connection: Promise<IDBDatabase> | undefined
@@ -66,10 +66,12 @@ async function snapshot(transform?: (current: Library) => Library): Promise<Libr
   const settings = tx.objectStore('settings')
   const allSlopes = slopes.getAll()
   const allNotes = notes.getAll()
+  // A separate key keeps existing offline clients on the same IndexedDB version.
+  const goals = settings.get('goals')
   const config = settings.get('app')
   let result: Library
   config.onsuccess = () => {
-    const current = { slopes: allSlopes.result, notes: allNotes.result, settings: config.result }
+    const current = { goals: goals.result ?? [], slopes: allSlopes.result, notes: allNotes.result, settings: config.result }
     try {
       result = transform ? transform(current) : current
       if (!transform) return
@@ -77,6 +79,7 @@ async function snapshot(transform?: (current: Library) => Library): Promise<Libr
       notes.clear()
       result.slopes.forEach(s => slopes.add(s))
       result.notes.forEach(n => notes.add(n))
+      settings.put(result.goals, 'goals')
       settings.put(result.settings, 'app')
     } catch {
       tx.abort()
@@ -84,6 +87,7 @@ async function snapshot(transform?: (current: Library) => Library): Promise<Libr
   }
   await committed(tx)
   const newest = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt)
+  result!.goals.sort(newest)
   result!.slopes.sort(newest)
   result!.notes.sort(newest)
   return result!
@@ -160,6 +164,25 @@ export const storageService = {
       }
     }
     await committed(tx)
+  },
+  async saveGoal(previous: Goal | undefined, next: Goal | undefined): Promise<Goal[]> {
+    const db = await open()
+    const tx = db.transaction('settings', 'readwrite')
+    const store = tx.objectStore('settings')
+    const request = store.get('goals')
+    let goals: Goal[] = []
+    request.onsuccess = () => {
+      goals = request.result ?? []
+      const index = goals.findIndex(g => g.id === (previous ?? next)?.id)
+      // Don't overwrite a newer edit or resurrect a goal deleted in another tab.
+      if (goals[index]?.updatedAt !== previous?.updatedAt) return tx.abort()
+      if (!next) goals.splice(index, 1)
+      else if (index < 0) goals.unshift(next)
+      else goals[index] = next
+      store.put(goals, 'goals')
+    }
+    await committed(tx)
+    return goals
   },
   async saveNote(note: LodgeNote) {
     const db = await open()

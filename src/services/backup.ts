@@ -46,6 +46,13 @@ const note = z.strictObject({
   archivedVideo: z.strictObject({ youtubeId: z.string().regex(/^[\w-]{11}$/), title: label }).optional(),
   slopeId: id.optional(), videoId: id.optional(), timestampSec: seconds.optional(),
 })
+const goal = z.strictObject({
+  id, title: label.max(150), createdAt: date, updatedAt: date, targetDate: z.iso.date().optional(),
+  completedAt: date.optional(),
+  steps: z.array(z.strictObject({
+    id, title: label.max(250), updatedAt: date, completedAt: date.optional(),
+  })).refine(unique),
+}).refine(g => !g.completedAt || !g.steps.length)
 const preferences = z.strictObject({
   hostedCoach: z.boolean().optional(),
   skyTheme: z.enum(['auto','shuffle','day','dawn','sunset','aurora']), demoMode: z.boolean(),
@@ -64,6 +71,7 @@ function linked({ slopes, notes }: Pick<Library, 'slopes' | 'notes'>) {
   })
 }
 const schema = z.strictObject({
+  goals: z.array(goal).refine(unique).default([]),
   version: z.literal(1), exportedAt: date, settings: preferences,
   slopes: z.array(slope).refine(unique), notes: z.array(note).refine(unique),
 }).refine(linked)
@@ -75,10 +83,10 @@ export function parseBackup(text: string): Backup {
   return result.data
 }
 
-export function downloadBackup({ slopes, notes, settings }: Library) {
+export function downloadBackup({ goals, slopes, notes, settings }: Library) {
   const exportedAt = new Date().toISOString()
   const { skyTheme, hostedCoach, demoMode, inactivityDays, geminiModel } = settings
-  const data: Backup = { version: 1, exportedAt, slopes, notes,
+  const data: Backup = { version: 1, exportedAt, goals, slopes, notes,
     settings: { skyTheme, hostedCoach, demoMode, inactivityDays, geminiModel, lastBackupAt: exportedAt } }
   const json = JSON.stringify(data, null, 2)
   // Validate the serialized form too, so every download can be read back.
@@ -110,7 +118,23 @@ function progressTime(c: Checkpoint) {
 export function restore(local: Library, incoming: Backup, mode: 'merge' | 'replace'): Library {
   if (mode === 'replace') return {
     settings: { ...incoming.settings, geminiApiKey: local.settings.geminiApiKey },
-    slopes: incoming.slopes, notes: incoming.notes,
+    goals: incoming.goals, slopes: incoming.slopes, notes: incoming.notes,
+  }
+  const goals = new Map(local.goals.map(g => [g.id, g]))
+  for (const other of incoming.goals) {
+    const here = goals.get(other.id)
+    if (!here) {
+      goals.set(other.id, other)
+      continue
+    }
+    // Use the latest checklist structure, including removals, and keep newer
+    // completions or undos from either copy of each shared step.
+    const [recent, older] = other.updatedAt >= here.updatedAt ? [other, here] : [here, other]
+    const prior = new Map(older.steps.map(step => [step.id, step]))
+    goals.set(other.id, { ...recent, steps: recent.steps.map(step => {
+      const previous = prior.get(step.id)
+      return previous && previous.updatedAt > step.updatedAt ? previous : step
+    }) })
   }
   const slopes = new Map(local.slopes.map(s => [s.id, s]))
   const aliases = new Map<string, string>()
@@ -159,7 +183,7 @@ export function restore(local: Library, incoming: Backup, mode: 'merge' | 'repla
     if (!here || modified(other) >= modified(here)) notes.set(other.id, other)
   }
   const result = {
-    settings: local.settings, slopes: [...slopes.values()],
+    goals: [...goals.values()], settings: local.settings, slopes: [...slopes.values()],
     notes: [...notes.values()].map(n => {
       const videoId = aliases.get(n.slopeId + '/' + n.videoId)
       return videoId ? { ...n, videoId } : n
