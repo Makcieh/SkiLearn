@@ -61,7 +61,7 @@ const palettes = {
 }
 
 type Art = keyof typeof palettes
-const labels: Record<Artwork,string> = {
+export const labels: Record<Artwork,string> = {
   auto:'Auto', thumbnail:'YouTube', cube:'Cube', blender:'Blender', crane:'Origami',
   flag:'Summit', camp:'Camping', chess:'Chess', coffee:'Coffee', design:'Palette', code:'Code', camera:'Camera',
 }

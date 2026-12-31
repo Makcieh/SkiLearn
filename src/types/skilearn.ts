@@ -1,4 +1,7 @@
-export const artworkOptions = ['auto','thumbnail','flag','chess','coffee','design','code','camera','camp','cube','crane','blender'] as const
+const illustrations = ['flag','chess','coffee','design','code','camera','camp','cube','crane','blender'] as const
+export const artworkOptions = ['auto','thumbnail', ...illustrations] as const
+export const goalArt = ['lift','lodge', ...illustrations] as const
+export type GoalCover = typeof goalArt[number] | 'none' | { photo: string }
 export type Artwork = typeof artworkOptions[number]
 
 export interface Slope {
@@ -91,6 +94,7 @@ export interface GoalStep {
 }
 
 export interface Goal {
+  cover?: GoalCover
   id: string
   title: string
   createdAt: string

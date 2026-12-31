@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, CalendarDays, Check, CircleCheck, ListChecks, Plus, Target, Trash2, X } from 'lucide-react'
 import { localId } from '../slopes'
-import type { Goal, GoalStep } from '../types/skilearn'
+import { CoverButton } from './GoalCover'
+import type { Goal, GoalCover, GoalStep } from '../types/skilearn'
 import { StarterPlans, type Plan } from './GoalPanels'
 
 function freshStep(title = ''): GoalStep {
@@ -11,6 +12,8 @@ function freshStep(title = ''): GoalStep {
 export function GoalForm({ goal, first, busy, onSave, remove }: {
   goal?: Goal, first?: boolean, busy: boolean, onSave: (goal: Goal) => void, remove?: () => void
 }) {
+  const [cover, setCover] = useState<GoalCover | undefined>(goal?.cover)
+  const [planArt, setPlanArt] = useState<GoalCover>('flag')
   const [steps, setSteps] = useState(() => goal?.steps.length ? goal.steps : [freshStep()])
   const [title, setTitle] = useState(goal?.title ?? '')
   const [error, setError] = useState('')
@@ -21,6 +24,7 @@ export function GoalForm({ goal, first, busy, onSave, remove }: {
   function load(plan: Plan) {
     setPending(undefined)
     setError('')
+    setPlanArt(plan.art)
     setTitle(plan.title)
     setSteps(plan.steps.map(freshStep))
     titleInput.current?.focus()
@@ -65,7 +69,7 @@ export function GoalForm({ goal, first, busy, onSave, remove }: {
     if (steps.some(s => s.title.trim().length > 250)) return setError('Keep each step to 250 characters or fewer.')
     const now = new Date().toISOString()
     const checklist = steps.filter(s => s.title.trim()).map(s => ({ ...s, title: s.title.trim() }))
-    onSave({ id: goal?.id ?? localId(), title: title.trim(), targetDate: date ? String(date) : undefined,
+    onSave({ cover: cover ?? planArt, id: goal?.id ?? localId(), title: title.trim(), targetDate: date ? String(date) : undefined,
       createdAt: goal?.createdAt ?? now, updatedAt: now, steps: checklist,
       completedAt: checklist.length ? undefined : goal?.completedAt })
   }
@@ -82,9 +86,14 @@ export function GoalForm({ goal, first, busy, onSave, remove }: {
         <button onClick={() => setPending(undefined)}>Keep draft</button>
       </div>}
       <form className="goal-form" onSubmit={submit} onChange={() => { setError(''); setPending(undefined) }}>
-        <label>What do you want to achieve?
-          <input name="goal" ref={titleInput} required maxLength={150} value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Run my first 5K"/>
-        </label>
+        <div className="goal-intro">
+          <label>What do you want to achieve?
+            <input name="goal" ref={titleInput} required maxLength={150} value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Run my first 5K"/>
+          </label>
+          <div className="goal-cover-field">Cover
+            <CoverButton cover={cover ?? planArt} disabled={busy} apply={async next => { setCover(next); return true }}/>
+          </div>
+        </div>
         <fieldset>
           <legend><ListChecks size={18}/>Checklist <span>Optional</span></legend>
           {steps.map((step, index) => <div className="step-edit" key={step.id}>

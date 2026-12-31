@@ -1,4 +1,4 @@
-import type { Goal, Library } from './types/skilearn'
+import type { Goal, GoalCover, Library } from './types/skilearn'
 
 export function achievedAt(goal: Goal) {
   if (!goal.steps.length) return goal.completedAt
@@ -7,6 +7,7 @@ export function achievedAt(goal: Goal) {
 }
 
 export interface Achievement {
+  cover?: GoalCover
   key: string
   kind: 'Goal' | 'Step' | 'Slope' | 'Checkpoint'
   title: string
@@ -19,7 +20,7 @@ export function achievements({ goals, slopes }: Library) {
   const list: Achievement[] = []
   for (const goal of goals) {
     const date = achievedAt(goal)
-    if (date) list.push({ key: goal.id, kind: 'Goal', title: goal.title, date })
+    if (date) list.push({ key: goal.id, kind: 'Goal', cover: goal.cover, title: goal.title, date })
     for (const step of goal.steps) {
       if (step.completedAt) list.push({ key: goal.id + '/' + step.id, kind: 'Step',
         title: step.title, parent: goal.title, date: step.completedAt })

@@ -17,6 +17,12 @@ Set a personal goal, break it into a checklist and see what you’ve achieved. I
 
 Use **New goal** for another goal. With multiple goals you can filter by **In progress** or **Achieved**. **Edit** lets you rename a goal, change the date, edit or remove steps and delete a goal after confirmation. Goals work offline and stay in this browser until you transfer them with a Basecamp backup.
 
+### Choose a goal cover
+
+Tap the **Cover** picture next to your goal title. Choose one of 12 illustrations, select **Choose a photo**, or pick **No cover**. Tap **Apply cover**, then **Create goal** or **Save changes**. For an existing goal, tapping its picture lets you change the cover directly. If you removed it, use **Edit** to add one again.
+
+Photos can be JPG, PNG or WebP up to 12 MB. SkiLearn saves a small, center-cropped JPEG locally and includes it in your backup. The original file stays on your device. A completed goal also shows its cover in Achievements.
+
 ## What's new in 0.9.2
 
 - **Built-in AI coach.** Open **Basecamp → Connect built-in coach** to test the hosted connection and enable it. You can also use a personal key or stay in Demo Mode.

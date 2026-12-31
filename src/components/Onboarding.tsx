@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, HardDrive, ListChecks, Sparkles } from 'lucide-react'
 import './onboarding.css'
 
@@ -8,16 +8,17 @@ const stops = [
   { heading: 'See what you’ve achieved', sky: ['#142342', '#317084', '#88ddbf'], ridge: '#335573', trees: '#142541' },
 ]
 
-function TourScene({ step }: { step: number }) {
+export function TourScene({ step }: { step: number }) {
+  const uid = useId()
   const { sky, ridge, trees } = stops[step]
   return <svg className="tour-scene" viewBox="0 0 480 184" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
     <defs>
-      <linearGradient id="tour-sky" x2="0" y2="1">
+      <linearGradient id={uid + '-sky'} x2="0" y2="1">
         <stop stopColor={sky[0]}/><stop offset=".7" stopColor={sky[1]}/><stop offset="1" stopColor={sky[2]}/>
       </linearGradient>
-      <path id="tour-fir" d="M0 0l-12 0 7-15-5 2 7-15-4 2 7-21 7 21-4-2 7 15-5-2 7 15z"/>
+      <path id={uid + '-fir'} d="M0 0l-12 0 7-15-5 2 7-15-4 2 7-21 7 21-4-2 7 15-5-2 7 15z"/>
     </defs>
-    <path fill="url(#tour-sky)" d="M0 0h480v184H0z"/>
+    <path fill={`url(#${uid}-sky)`} d="M0 0h480v184H0z"/>
     <g fill="#fff2c9" transform={step === 2 ? 'translate(136 48)' : 'translate(304 73)'}>
       <circle r="46" opacity=".08"/><circle r="34" opacity=".16"/><circle r={step === 2 ? 17 : 25}/>
     </g>
@@ -51,7 +52,7 @@ function TourScene({ step }: { step: number }) {
     <g fill={trees}>
       {Array.from({length: 24}, (_,n) => {
         const x = n % 2 ? n*4 : 480-n*4
-        return <use key={x} href="#tour-fir" transform={`translate(${x} ${163+n}) scale(${(29-n)/15 + (n%3)*.25})`}/>
+        return <use key={x} href={'#' + uid + '-fir'} transform={`translate(${x} ${163+n}) scale(${(29-n)/15 + (n%3)*.25})`}/>
       })}
       <path d="M0 158q72 3 130 26H0zm480-5q-81 9-131 31h131z"/>
     </g>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { artworkOptions } from '../types/skilearn'
+import { artworkOptions, goalArt } from '../types/skilearn'
 import type { Checkpoint, Library, LodgeNote, Slope } from '../types/skilearn'
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/)
@@ -47,6 +47,10 @@ const note = z.strictObject({
   slopeId: id.optional(), videoId: id.optional(), timestampSec: seconds.optional(),
 })
 const goal = z.strictObject({
+  cover: z.union([
+    z.enum([...goalArt, 'none']),
+    z.strictObject({ photo: z.string().max(500000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/) }),
+  ]).optional(),
   id, title: label.max(150), createdAt: date, updatedAt: date, targetDate: z.iso.date().optional(),
   completedAt: date.optional(),
   steps: z.array(z.strictObject({

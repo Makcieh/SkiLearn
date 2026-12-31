@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { ArrowRight, CalendarDays, ChevronDown, ListChecks, Pencil, Plus, Trophy } from 'lucide-react'
 import { achievedAt, achievements } from '../goals'
 import { Activity, History } from './GoalPanels'
+import { CoverButton } from './GoalCover'
 import { GoalForm } from './GoalForm'
 import { localId } from '../slopes'
 import type { Goal, Library } from '../types/skilearn'
@@ -61,6 +62,8 @@ function Checklist({ goal: saved, edit, update, busy }: {
   }
   return <article className={'glass goal-card' + (completed ? ' achieved' : '')}>
     <div className="goal-row">
+      {goal.cover !== 'none' && <CoverButton cover={goal.cover} title={goal.title} disabled={busy}
+        apply={cover => update({ ...goal, cover, updatedAt: new Date().toISOString() })}/>}
       <h2>{goal.title}</h2>
       <button className="edit-goal" onClick={edit} aria-label={'Edit goal ' + goal.title}><Pencil size={15}/>Edit</button>
       <button className="fold-goal" aria-expanded={!folded} aria-label={(folded ? 'Expand ' : 'Collapse ') + goal.title}

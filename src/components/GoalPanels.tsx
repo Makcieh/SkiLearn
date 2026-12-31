@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, CircleCheck, Flag, MountainSnow, Search, Target, Trophy } from 'lucide-react'
 import type { Achievement } from '../goals'
+import { GoalPicture } from './GoalCover'
 import { Illustration } from './Cover'
 
 const plans = [
@@ -62,7 +63,9 @@ export function History({ entries, recent = false, viewAll }: {
       return <li key={entry.key}>
         {!recent && groupStart && <h3>{headingFor(entry.date)}</h3>}
         <div className="win-row">
-          <span className={'win-icon ' + (entry.kind === 'Goal' || entry.kind === 'Slope' ? 'gold' : '')}><Icon size={18}/></span>
+          {entry.kind === 'Goal' && entry.cover !== 'none' ?
+            <span className="goal-picture win-cover"><GoalPicture cover={entry.cover}/></span> :
+            <span className={'win-icon ' + (entry.kind === 'Goal' || entry.kind === 'Slope' ? 'gold' : '')}><Icon size={18}/></span>}
           <div><strong>{entry.title}</strong>
             <p>{entry.parent ?? (entry.kind + ' achieved')}</p>
           </div>
