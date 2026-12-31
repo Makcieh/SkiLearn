@@ -139,7 +139,7 @@ function IconArt({ kind }: {kind: Art}) {
   }
 }
 
-function Illustration({ kind }: { kind: Art }) {
+export function Illustration({ kind }: { kind: Art }) {
   const uid = useId()
   const [top, sky, light, far, mid, front] = palettes[kind]
   return <svg className="cover-art" viewBox="0 0 320 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

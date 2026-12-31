@@ -10,10 +10,10 @@ Set a personal goal, break it into a checklist and see what you’ve achieved. I
 
 ## Set a goal
 
-1. Start on **Goals** and enter something you want to achieve. For example, try *Launch my design portfolio*.
-2. Add one step per line, such as *Choose three projects*, *Write a case study* and *Publish the site*. Pick a target date if you like and choose **Create goal**.
-3. Check off each step as you go. Completing the last step completes the goal. For a goal with no steps, use **Mark goal achieved**. Uncheck a step or add another to reopen a goal.
-4. Select **Achievements** to search your dated record of finished goals, steps, slopes and practice checkpoints. The prechecked sample steps are excluded. The list reflects current progress, so undoing or deleting work removes its entries.
+1. Open **Goals** and enter something you want to achieve, or choose a starter template. On a phone, tap **Browse templates**. Customize the title and steps before saving.
+2. Press **Enter** or **Add another step** to build your checklist. You can also paste a list with one step per line. Pick a target date if you like and choose **Create goal**.
+3. Check off each step as you go. The first unfinished step is marked **Next**. Use the chevron to collapse the checklist while keeping that step visible. Completing the last step completes the goal. For a goal with no steps, use **Mark goal achieved**. Uncheck a step or add another to reopen a goal.
+4. Select **Achievements** to search your dated record of finished goals, steps, slopes and practice checkpoints. Use the **Goals**, **Steps** or **Practice** filters to narrow the list. The seven-day view highlights days with at least one achievement. Prechecked sample steps are excluded. The list reflects current progress, so undoing or deleting work removes its entries.
 
 Use **New goal** for another goal. With multiple goals you can filter by **In progress** or **Achieved**. **Edit** lets you rename a goal, change the date, edit or remove steps and delete a goal after confirmation. Goals work offline and stay in this browser until you transfer them with a Basecamp backup.
 
